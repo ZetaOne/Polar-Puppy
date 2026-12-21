@@ -1,0 +1,25 @@
+{
+  "name": "polar-puppy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first PDF reader, annotator and note-taker powered by PDFium WebAssembly.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@embedpdf/engines": "2.15.1",
+    "@embedpdf/models": "2.15.1",
+    "@embedpdf/pdfium": "2.15.1",
+    "dompurify": "^3.5.2",
+    "lucide": "^1.94.0",
+    "marked": "^18.4.2"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

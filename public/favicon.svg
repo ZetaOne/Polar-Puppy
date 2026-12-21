@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Polar Puppy</title>
+  <rect width="64" height="64" rx="14" fill="#d62839"/>
+  <g fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- mirrored P (left): bowl = left ear, stem curls into the cheek -->
+    <path d="M21 9.5 H15 A8.5 8.5 0 0 0 15 26.5 H21 M21 9.5 V40 Q21 52 29 54"/>
+    <!-- P (right): bowl = right ear, stem curls into the cheek -->
+    <path d="M43 9.5 H49 A8.5 8.5 0 0 1 49 26.5 H43 M43 9.5 V40 Q43 52 35 54"/>
+  </g>
+  <!-- face between the stems -->
+  <g fill="#ffffff">
+    <circle cx="27.5" cy="30" r="3"/>
+    <circle cx="36.5" cy="30" r="3"/>
+    <path d="M26.5 38 Q32 35.5 37.5 38 Q36.5 43.5 32 44.5 Q27.5 43.5 26.5 38 Z"/>
+  </g>
+</svg>
