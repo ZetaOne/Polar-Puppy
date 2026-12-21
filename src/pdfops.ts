@@ -132,6 +132,8 @@ export function remapAnnotations(sources: OrgSource[], items: OrgItem[]): Ann[] 
         c.rects = a.rects.map((r) => rotRect(r, it.rot, it.w, it.h));
       }
       if (a.ink) c.ink = a.ink.map((s) => s.map(([x, y]) => rotPt(x, y, it.rot, it.w, it.h)));
+      if (a.pts) c.pts = a.pts.map(([x, y]) => rotPt(x, y, it.rot, it.w, it.h));
+      delete c.pdfRef;
       out.push(c);
     }
   });

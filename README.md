@@ -2,80 +2,191 @@
 
 <h1 align="center">Polar Puppy</h1>
 
-<p align="center"><b>A local-first PDF reader, highlighter and note-taker that runs entirely in your browser.</b><br>
-Rendering, text extraction, search and PDF writing are done by <a href="https://pdfium.googlesource.com/pdfium/">PDFium</a> compiled to WebAssembly (via <a href="https://github.com/embedpdf/embed-pdf-viewer">EmbedPDF</a>). Your files never leave your computer.</p>
+<p align="center"><b>A local-first PDF reader, editor and note-taker that runs entirely in your browser.</b><br>
+Rendering, text extraction, search, forms, redaction and PDF writing are done by <a href="https://pdfium.googlesource.com/pdfium/">PDFium</a> compiled to WebAssembly (via <a href="https://github.com/embedpdf/embed-pdf-viewer">EmbedPDF</a>). Your files never leave your computer.</p>
 
-<p align="center"><a href="https://zetaone.github.io/Polar-Puppy/"><b>▶ Open the app</b></a></p>
+<p align="center"><a href="https://zetaone.github.io/Polar-Puppy/"><b>▶ Open the app</b></a> · works offline after the first visit · nothing to install</p>
+
+<p align="center"><img src="docs/gifs/overview.gif" width="860" alt="Opening a PDF, browsing pages and outline, and writing Markdown notes beside the page"></p>
 
 ---
 
-## What it does (v0.2)
+## Contents
 
-**Remembers your PDFs**
-- Recent list with thumbnails, reading progress and annotation counts.
-- Remembers *where each PDF lives* on disk (File System Access handles) and reopens it from there.
-- Recognises a PDF by its content hash, so moved or renamed files keep their notes; warns if the file changed.
-- Resumes at the exact page, scroll position and zoom where you stopped.
+- [Why Polar Puppy](#why-polar-puppy)
+- [Highlights & comments](#highlights--comments)
+- [Draw, shapes, text boxes & sticky notes](#draw-shapes-text-boxes--sticky-notes)
+- [Forms, signatures & stamps](#forms-signatures--stamps)
+- [True redaction & text editing](#true-redaction--text-editing)
+- [Organise, merge & split pages](#organise-merge--split-pages)
+- [Search, regex & the command palette](#search-regex--the-command-palette)
+- [Views: tabs, split view, spreads, themes & presentation](#views-tabs-split-view-spreads-themes--presentation)
+- [PDF tools: numbers, watermarks, crop, compress, OCR, compare](#pdf-tools-numbers-watermarks-crop-compress-ocr-compare)
+- [Your library & global search](#your-library--global-search)
+- [Where your work is saved](#where-your-work-is-saved)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Browser support](#browser-support) · [Privacy & limitations](#privacy--limitations) · [Development](#development)
 
-**Keeps a working copy in a local folder**
-- Pick a working folder once. When you start editing a PDF, Polar Puppy creates a sub-folder for it:
+## Why Polar Puppy
 
-  ```
-  <working folder>/<name>-<id>/
-  ├── original.pdf              ← untouched copy of your file
-  ├── <name> (annotated).pdf    ← your highlights & notes as real PDF annotations
-  ├── annotations.json          ← source of truth for annotations (+ notes)
-  ├── notes.md                  ← your notes as Markdown
-  ├── summary.md                ← notes + every highlight/comment, grouped by page
-  └── versions/                 ← snapshot on every Ctrl+S
-  ```
-- Autosaves continuously. Your original file is never modified.
-- No folder chosen (or a browser without folder access)? Everything is kept in private browser storage, and you can export at any time.
+- **It remembers where your PDFs are.** Every PDF you open goes into a library. Polar Puppy keeps track of where each file lives on disk, recognises it by content even after it is moved or renamed, and reopens it at the page and zoom where you stopped.
+- **It never touches your original.** When you start editing, it creates a folder holding a copy of the file, your annotations, your notes and saved versions. You can undo anything, or restore an earlier version.
+- **It's a real editor, not just a viewer.** You can fill forms, sign, stamp, edit text, truly redact, organise pages, merge, split, crop, number pages, compress, password-protect, OCR scans, and compare versions.
+- **It's private and offline.** It is a static web page with no server. A service worker lets it run offline once it has loaded.
 
-**Reading**
-- Fast, lazy, HiDPI rendering in a Web Worker; continuous scroll; fit width / fit page; Ctrl+wheel zoom at the pointer.
-- Page thumbnails, document outline, full-text search (match case / whole word) with highlighted hits.
-- Internal links work, with **Back** (Alt+←); external links ask before opening.
-- Light / dark theme (follows the system by default) and a "night pages" mode that inverts page colours.
-- Copying text fixes hyphenated line breaks.
+## Highlights & comments
 
-**Annotating & notes**
-- Select text → choose a colour to highlight, or underline, strikethrough, squiggly, or highlight with a comment.
-- Highlighter tool (select = highlight), pen (pressure-friendly, smoothed), sticky notes, area boxes for figures, eraser.
-- Five colours with meanings you can rename (Important, Agree, Definition, Disagree, Question).
-- Comments and #tags on any annotation; an annotations list you can filter by colour, type or text.
-- Markdown notes panel with Preview; "Insert page link" adds a clickable `[p. N]` reference (quoting any selected text).
-- Unlimited undo/redo.
-- Export: annotated PDF (readable in Acrobat, Preview, Okular…), Markdown summary, JSON.
+<p align="center"><img src="docs/gifs/highlight.gif" width="860" alt="Selecting text and highlighting it, underlining with a key, and adding a comment"></p>
 
-**Organise, merge & split** (press **O**, or *Organise pages* in the toolbar / Pages tab)
-- Grid of pages: drag to reorder (multi-select with Shift / Ctrl-click), rotate, duplicate, delete, insert blank pages.
-- **Merge:** *Insert PDF…*, drop PDF files onto the grid, or *Merge PDFs* on the home screen. Pages are colour-coded by source.
-- **Split:** extract selected pages, or split into files every N pages, by ranges (`1-3, 4-10, 11-`), or at selected pages.
-- Non-destructive: the result is saved as a new PDF (you choose where, or it downloads) and opened. Your highlights and notes travel with their pages, even rotated or duplicated ones, and so do notes from merged PDFs already in your library.
+- Select text and pick a colour, or press **H** (highlight), **U** (underline), **S** (strike) or **~** (squiggly).
+- Five colours with meanings you can rename: *Important, Agree, Definition, Disagree, Question*.
+- Click an annotation to add a comment or `#tags`, recolour it, change its type, copy a citation, or **cite it in your notes**. Citing inserts a backlink `[p. 3](#a=…)` that jumps straight back to the annotation.
+- The **Notes** tab lists every annotation. You can filter it by colour, type or text.
+- Annotations already in a PDF (from Acrobat, Preview, Okular…) are **imported and become editable**.
+- If the PDF changes later, annotations **re-anchor themselves by their quoted text**.
+
+## Draw, shapes, text boxes & sticky notes
+
+<p align="center"><img src="docs/gifs/draw.gif" width="860" alt="Drawing with the pen, adding an ellipse, arrow, text box and sticky note, then moving a shape"></p>
+
+- **Pen (P)**: smoothed strokes. Stroke width follows stylus pressure, and palm rejection ignores touch while a pen is in use.
+- **Shapes**: rectangle (**B**), ellipse, line (**L**), arrow (**A**) and polygon (click the points, then double-click or press Enter to finish).
+- **Text box (T)**, **sticky note (N)** and **pictures**.
+- Drag anything to move it, drag the corner handle to resize, or nudge with the arrow keys. Stroke width, fill and font size live in the annotation's popup.
+- **Eraser (E)**, **zoom tool (Z)** (drag a rectangle to zoom into it), and unlimited **undo/redo**.
+
+## Forms, signatures & stamps
+
+<p align="center"><img src="docs/gifs/forms-sign.gif" width="860" alt="Filling form fields, drawing a signature and placing it, then adding an APPROVED stamp"></p>
+
+- **Fill PDF forms**: text fields, checkboxes, radio buttons, dropdowns and lists. The values are written into the exported PDF.
+- **Signatures**: draw one, type one (in a handwriting font) or upload an image. Saved signatures are reused with one click.
+- **Stamps**: *Approved, Reviewed, Draft, Confidential, Final…*, optionally with today's date. You can also type your own text or upload an image stamp.
+
+> Signatures are images placed on the page (an *e-signature*). They are not certificate-based digital signatures.
+
+## True redaction & text editing
+
+<p align="center"><img src="docs/gifs/redact.gif" width="860" alt="Marking an account number for redaction and applying it to create a redacted copy"></p>
+
+- **Redact (R)**: select text or drag over an area to mark it. Then use **More → Apply redactions** to get a **new PDF** with the text and graphics *really removed*, not just covered by a black box. Your original and your annotated copy stay unchanged.
+- **Edit existing text (X)**: click a line to rewrite it. On export, the old text is removed and the new text drawn in its place.
+
+## Organise, merge & split pages
+
+<p align="center"><img src="docs/gifs/organise.gif" width="860" alt="Page organiser: rotating a page, selecting two pages, deleting them and inserting a blank page"></p>
+
+Press **O**, or use **Organise pages** in the Pages tab.
+
+- Drag pages to reorder them (Shift/Ctrl-click selects several). You can also rotate, duplicate, delete, insert blank pages, and undo or redo.
+- **Merge**: use *Insert PDF…*, drop PDFs onto the grid, or use *Merge PDFs* on the home screen. Pages are colour-coded by source file.
+- **Split**: extract the selected pages, or split every N pages, by ranges (`1-3, 4-10, 11-`), or at the selected pages.
+- The result is always saved as a **new PDF**, and your highlights and notes move with their pages.
+
+## Search, regex & the command palette
+
+<p align="center"><img src="docs/gifs/search.gif" width="860" alt="Regex search across the document, then using the command palette to switch to a two-page spread"></p>
+
+- **Ctrl+F** searches the document with *match case*, *whole word* or **regular expressions**. All hits are highlighted, and the sidebar shows each one in context.
+- **Ctrl+K** opens the **command palette**. It reaches every action, and you can also type a page number, a bookmark, an annotation, an open tab, or just text to search.
+- **Bookmarks (Ctrl+B)** appear in the Outline tab next to the PDF's own outline.
+- **Back / forward (Alt+← / Alt+→)** after following links. Hovering an internal link previews where it goes.
+- **Deep links**: *Copy link to this page* or *Copy link to annotation* reopens the same spot (in the same browser).
+
+## Views: tabs, split view, spreads, themes & presentation
+
+<p align="center"><img src="docs/gifs/views.gif" width="860" alt="Split view of one document, switching dark theme and page tints, and opening a second PDF in a tab"></p>
+
+- **Tabs**: open several PDFs at once. Each keeps its own place, tool state and undo history.
+- **Split view (\\)**: two independent views of the same document, for example the text beside its figures or references.
+- **Layouts**: single pages, two-page spread, or book (cover on its own).
+- **Light/dark theme (D)** and **page tint (I)**: night (inverted), sepia, or a custom colour.
+- **Presentation mode (F5)**: full screen, one page at a time, controlled with the arrow keys or a clicker.
+- **Read aloud**: reads from the current page with your system voices, highlighting each word as it is spoken.
+
+## PDF tools: numbers, watermarks, crop, compress, OCR, compare
+
+<p align="center"><img src="docs/gifs/tools.gif" width="860" alt="Adding page numbers and a DRAFT watermark, then comparing two editions side by side"></p>
+
+These are all under **More** (⋯) or the command palette. Each one saves a new PDF and opens it in a tab.
+
+| Tool | What it does |
+|---|---|
+| **Page numbers, headers & watermark** | `Page {n} of {total}`, `{date}`, `{title}` in header or footer, left/centre/right, chosen pages. Diagonal text watermark with opacity. |
+| **Crop** | Trim margins (in mm) on all pages or a range. |
+| **Compress** | Re-encodes large JPEG images at a chosen quality and resolution. |
+| **Recognise text (OCR)** | Makes scanned pages searchable and selectable with an invisible text layer (tesseract.js, 16 languages). |
+| **Compare** | Text differences word by word, plus a visual overlay of changed pixels, page by page. |
+| **Properties & password** | Edit title, author, subject and keywords. Set an open password and permissions (printing, copying, editing). |
+| **Export** | Annotated PDF, flattened PDF (annotations burned in), Markdown notes and highlights, CSV, JSON, and pages as PNG/JPEG. |
+| **Images → PDF** | Drop photos or scans onto the app to turn them into a PDF. |
+
+## Your library & global search
+
+<p align="center"><img src="docs/gifs/library.gif" width="860" alt="Library home screen, searching across all PDFs, and tagging a document"></p>
+
+- The home screen shows each PDF with its thumbnail, reading progress, time spent reading and number of annotations.
+- **Search everything at once**: file names, tags, notes, highlights, comments, bookmarks and the full text of every PDF you've opened.
+- **Tags** and filters organise the library.
+- **Versions**: each **Ctrl+S** saves a snapshot, and *Versions & restore* takes you back to any of them.
+- **Document info**: metadata, size, where it is saved, and reading statistics (time spent, pages visited, estimated time left).
+
+## Where your work is saved
+
+Pick a working folder once (Chrome, Edge, Brave or Opera). When you start editing a PDF, Polar Puppy creates a sub-folder for it:
+
+```
+<working folder>/<name>-<id>/
+├── original.pdf              ← untouched copy of your file
+├── <name> (annotated).pdf    ← highlights, shapes, forms… as real PDF annotations
+├── annotations.json          ← source of truth: annotations, notes, bookmarks, form values
+├── notes.md                  ← your notes as Markdown
+├── summary.md                ← notes + every highlight/comment, grouped by page
+├── clips/                    ← images of the regions you boxed, linked from summary.md
+└── versions/                 ← snapshot on every Ctrl+S
+```
+
+Everything autosaves. If you don't choose a folder, or your browser can't access folders, everything is kept in private browser storage, and you can export at any time.
 
 ## Keyboard shortcuts
 
+Every single-key shortcut can be changed in **Settings → Keyboard shortcuts**. Press **?** in the app to see the current list.
+
 | Keys | Action |
 |---|---|
-| Ctrl/⌘+O · Ctrl/⌘+S · Ctrl/⌘+F | Open · Save annotated PDF + snapshot · Search |
-| Ctrl/⌘+Z · Ctrl/⌘+Shift+Z | Undo · Redo |
-| V H P N B E | Select · Highlighter · Pen · Note · Area · Eraser |
-| 1–5 | Pick colour (recolours the selected annotation) |
-| H / U / S / ~ with text selected | Highlight / underline / strikethrough / squiggly |
-| + − 0 9 | Zoom in / out / fit width / fit page |
-| J / K · Alt+← | Next / previous page · Back |
-| [ · ] · O | Toggle sidebar · notes panel · organise pages |
-| D · I | Dark theme · night page colours |
-| Del · Esc · ? | Delete selected · close/deselect · help |
+| **Ctrl+K** | Command palette |
+| **Ctrl+O · Ctrl+S · Ctrl+F · Ctrl+B** | Open · save annotated PDF + snapshot · search · bookmark |
+| **Ctrl+Z · Ctrl+Shift+Z** | Undo · redo |
+| **Ctrl+PgDn · Ctrl+PgUp** | Next · previous tab |
+| **V H P B L A T N X R E Z** | Select · highlighter · pen · rectangle · line · arrow · text box · sticky note · edit text · redact · eraser · zoom tool |
+| **1–5** | Pick colour (recolours the selected annotation) |
+| **H U S ~ R** *with text selected* | Highlight · underline · strikethrough · squiggly · redact |
+| **J / K · g g · Shift+G** | Next / previous page · first page · last page |
+| **Alt+← · Alt+→** | Back · forward |
+| **+ − 0 9** | Zoom in · out · fit width · fit page |
+| **\\ · F5** | Split view · presentation |
+| **[ · ] · O** | Sidebar · notes panel · organise pages |
+| **D · I** | Dark theme · page tint |
+| **Del · Esc · arrows** | Delete selected · close / deselect · nudge selected annotation |
 
 ## Browser support
 
 | | Chrome / Edge / Brave / Opera | Firefox / Safari |
 |---|---|---|
-| Read, annotate, notes, export | ✅ | ✅ |
+| Read, annotate, forms, redact, tools, notes, export | ✅ | ✅ |
 | Reopen files from their original location | ✅ | — (a copy is kept in browser storage) |
 | Working folder on disk | ✅ | — (browser storage + Export) |
+| Install as an app, open PDFs from the OS | ✅ | partial |
+| Read aloud | ✅ | ✅ (voices vary) |
+
+## Privacy & limitations
+
+- PDFs, notes and annotations stay on your device. There is no server, no account and no analytics.
+- **OCR** is the one exception to "nothing downloaded later": on first use it fetches the tesseract.js engine and language data from a CDN (jsDelivr). Your document is never sent anywhere.
+- Signatures are image e-signatures, not certificate-based digital signatures.
+- Deep links (`#doc=…&p=…`) only work in the browser that holds the library.
+- Compression only re-encodes JPEG images, so text-only or vector-heavy PDFs may not shrink much.
+- *Edit existing text* replaces whole lines with a standard font. It is best for small corrections.
 
 ## Development
 
@@ -86,24 +197,35 @@ npm run build     # static site in dist/
 npm run preview
 ```
 
-Source map: `src/viewer.ts` (rendering, text layer, tools) · `src/overlay.ts` (SVG annotations, hit-testing) ·
-`src/storage.ts` (folder / OPFS / IndexedDB backends) · `src/library.ts` (file identity, sidecars) ·
-`src/exporter.ts` (annotated PDF, Markdown) · `src/main.ts` (app UI).
+Source map:
 
-## Deploying to GitHub Pages
+| Module | Purpose |
+|---|---|
+| `src/main.ts` | App shell, tabs, commands |
+| `src/viewer.ts` | Rendering, text layer, tools, forms |
+| `src/overlay.ts` | SVG annotations, hit-testing |
+| `src/exporter.ts` | Annotated / redacted PDF, Markdown, CSV |
+| `src/organizer.ts`, `src/pdfops.ts` | Pages, merge, split |
+| `src/pdftools.ts`, `src/toolsui.ts` | Crop, stamp, compress, OCR layer |
+| `src/ocr.ts` | OCR |
+| `src/compare.ts` | Compare |
+| `src/signature.ts` | Signatures & stamps |
+| `src/palette.ts` | Command palette |
+| `src/globalsearch.ts` | Global search |
+| `src/readaloud.ts` | Read aloud |
+| `src/storage.ts`, `src/library.ts` | Folders, IndexedDB, file identity |
+| `public/sw.js` | Offline cache |
+
+The GIFs in this README are recorded by [`docs/record-gifs.cjs`](docs/record-gifs.cjs) (Puppeteer + ffmpeg), using a sample PDF made by [`docs/make-demo-pdf.cjs`](docs/make-demo-pdf.cjs).
+
+### Deploying to GitHub Pages
 
 The included workflow (`.github/workflows/deploy.yml`) builds and deploys on every push to `main`.
+
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
 The build uses relative paths, so it works under any repository name.
-
-## Roadmap
-
-Next up, from the [research notes](RESEARCH.md):
-form filling, signatures, true redaction,
-OCR for scanned PDFs (tesseract.js), importing annotations that already exist in a PDF, two-page and split view,
-hover previews of references, read-aloud, compare two PDFs, offline install (service worker), and re-anchoring
-annotations by text when a PDF changes.
 
 ## License
 
-MIT for Polar Puppy's own code. PDFium and EmbedPDF are used under their own permissive licenses (BSD-3 / Apache-2.0 / MIT).
+Polar Puppy's own code is MIT-licensed. PDFium, EmbedPDF, pdf-lib and tesseract.js are used under their own permissive licenses (BSD-3 / Apache-2.0 / MIT).

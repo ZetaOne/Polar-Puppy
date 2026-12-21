@@ -4,7 +4,10 @@ import {
   MousePointer2, Undo2, Redo2, Search, ZoomIn, ZoomOut, Sun, Moon, Save, Download, PanelLeft, PanelRight,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X, Trash, Settings, Copy, MessageSquare, LayoutGrid, ListTree,
   House, FolderCog, Keyboard, ArrowLeft, FileDown, Spline, FileBraces, FileText, Library, Plug, MoonStar, Eye,
-  NotebookPen, Link, Files, Combine, Scissors, RotateCcw, RotateCw, CopyPlus, FilePlus, FileStack, FileOutput, CheckCheck, type IconNode,
+  NotebookPen, Link, Files, Combine, Scissors, RotateCcw, RotateCw, CopyPlus, FilePlus, FileStack, FileOutput, CheckCheck,
+  Circle, Minus, MoveUpRight, Pentagon, Type, ImagePlus, Signature, Stamp, TextCursorInput, EyeOff, ScanSearch, Bookmark, BookmarkPlus,
+  Command, Columns2, Presentation, Volume2, Pause, Play, Square, Shapes, Plus, Crop, Hash, Info, History, ScanText, GitCompare, Images,
+  Lock, Sheet, Quote, Share2, Tag, ArrowRight, BookOpen, Clock, Palette, Layers, type IconNode,
 } from 'lucide';
 
 const ICONS: Record<string, IconNode> = {
@@ -17,6 +20,11 @@ const ICONS: Record<string, IconNode> = {
   library: Library, plug: Plug, night: MoonStar, eye: Eye, notes: NotebookPen, link: Link,
   organise: Files, merge: Combine, split: Scissors, rotL: RotateCcw, rotR: RotateCw, dup: CopyPlus, blank: FilePlus,
   insertPdf: FileStack, extract: FileOutput, selectAll: CheckCheck,
+  ellipse: Circle, line: Minus, arrow: MoveUpRight, polygon: Pentagon, text: Type, image: ImagePlus, signature: Signature, stamp: Stamp,
+  edit: TextCursorInput, redact: EyeOff, zoom: ScanSearch, bookmark: Bookmark, bookmarkAdd: BookmarkPlus, command: Command, splitView: Columns2,
+  present: Presentation, speak: Volume2, pause: Pause, play: Play, stop: Square, shapes: Shapes, plus: Plus, crop: Crop, numbers: Hash,
+  info: Info, history: History, ocr: ScanText, compare: GitCompare, images: Images, lock: Lock, csv: Sheet, quote: Quote, share: Share2,
+  tag: Tag, forward: ArrowRight, book: BookOpen, clock: Clock, palette: Palette, layers: Layers,
 };
 
 export function icon(name: keyof typeof ICONS | string, size = 18): SVGElement {

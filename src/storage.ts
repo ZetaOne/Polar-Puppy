@@ -14,6 +14,8 @@ export interface Backend {
   label: string;
   write(path: string, data: Blob | string): Promise<void>;
   read(path: string): Promise<Blob | null>;
+  /** File names directly inside a directory path. */
+  list(dir: string): Promise<string[]>;
 }
 
 class DirBackend implements Backend {
@@ -44,6 +46,14 @@ class DirBackend implements Backend {
     if (!d) return null;
     try { return await (await d.getFileHandle(name)).getFile(); } catch { return null; }
   }
+
+  async list(dir: string) {
+    const d = await this.dir(dir.split('/').filter(Boolean), false);
+    if (!d) return [];
+    const out: string[] = [];
+    for await (const [name, handle] of (d as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) if (handle.kind === 'file') out.push(name);
+    return out;
+  }
 }
 
 class IdbBackend implements Backend {
@@ -54,6 +64,10 @@ class IdbBackend implements Backend {
   }
   async read(path: string) {
     return (await idb.get<Blob>('blobs', path)) ?? null;
+  }
+  async list(dir: string) {
+    const pre = dir.replace(/\/?$/, '/');
+    return (await idb.keys('blobs')).map(String).filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map((k) => k.slice(pre.length));
   }
 }
 

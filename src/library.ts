@@ -2,7 +2,7 @@
 // (so moved/renamed files are recognised), where you stopped reading, and its sidecar folder.
 
 import { idb } from './idb';
-import { Ann, Sidecar, safeName, sha256, uid, now } from './model';
+import { Ann, Bookmark, FormValues, Sidecar, safeName, sha256, uid, now } from './model';
 import { Backend, getBrowserBackend, getFolderBackend, readText } from './storage';
 
 export interface ViewState { page: number; offset: number; zoom: number | 'width' | 'page' }
@@ -21,6 +21,12 @@ export interface LibEntry {
   thumb?: string;               // small data: URL
   annCount?: number;
   storedCopy?: boolean;         // original.pdf has been copied into the workspace
+  readSeconds?: number;         // total active reading time
+  sessions?: number;            // times opened
+  pagesSeen?: number[];         // distinct pages viewed
+  tags?: string[];              // collections
+  meta?: { title?: string; author?: string; subject?: string; keywords?: string };
+  textIndexed?: string;         // hash whose text is in the global search index
 }
 
 export const listLibrary = async () =>
@@ -73,21 +79,35 @@ export async function resolveEntry(file: File, handle?: FileSystemFileHandle, pr
 
 // ---- Sidecars ----
 
-export interface DocData { annotations: Ann[]; notes: string; updatedAt: string }
+export interface DocData {
+  annotations: Ann[]; notes: string; updatedAt: string;
+  bookmarks: Bookmark[]; forms: FormValues; importedRefs: string[] | null;
+  /** hash of the PDF the sidecar was written for (to detect a changed PDF) */
+  fileHash?: string;
+}
+
+export const emptyDocData = (): DocData => ({ annotations: [], notes: '', updatedAt: '', bookmarks: [], forms: {}, importedRefs: null });
+
+export function parseSidecar(json: string): DocData | null {
+  try {
+    const s = JSON.parse(json) as Sidecar;
+    if (!s || !Array.isArray(s.annotations)) return null;
+    return {
+      annotations: s.annotations, notes: s.notes ?? '', updatedAt: s.updatedAt ?? '',
+      bookmarks: s.bookmarks ?? [], forms: s.forms ?? {}, importedRefs: s.importedRefs ?? null, fileHash: s.file?.hash,
+    };
+  } catch { return null; }
+}
 
 async function readSidecar(b: Backend, e: LibEntry): Promise<(DocData & { notesFile?: File }) | null> {
   const json = await readText(b, `${e.folder}/annotations.json`).catch(() => null);
   if (!json) return null;
-  try {
-    const s = JSON.parse(json) as Sidecar & { notes?: string };
-    const data: DocData & { notesFile?: File } = { annotations: s.annotations ?? [], notes: s.notes ?? '', updatedAt: s.updatedAt };
-    // notes.md edited outside the app (newer than the JSON)? Prefer it.
-    const md = await b.read(`${e.folder}/notes.md`);
-    if (md instanceof File && md.lastModified > Date.parse(s.updatedAt) + 2000) data.notes = await md.text();
-    return data;
-  } catch {
-    return null;
-  }
+  const data = parseSidecar(json);
+  if (!data) return null;
+  // notes.md edited outside the app (newer than the JSON)? Prefer it.
+  const md = await b.read(`${e.folder}/notes.md`);
+  if (md instanceof File && md.lastModified > Date.parse(data.updatedAt) + 2000) data.notes = await md.text();
+  return data;
 }
 
 /** Load annotations + notes, taking the newest copy between the work folder and browser storage. */
@@ -96,16 +116,19 @@ export async function loadDocData(e: LibEntry): Promise<DocData> {
   const a = fb ? await readSidecar(fb, e) : null;
   const b = await readSidecar(bb, e);
   const best = [a, b].filter(Boolean).sort((x, y) => y!.updatedAt.localeCompare(x!.updatedAt))[0];
-  return best ?? { annotations: [], notes: '', updatedAt: '' };
+  return best ?? emptyDocData();
 }
 
 export function sidecarJson(e: LibEntry, d: DocData): string {
-  const s: Sidecar & { notes: string } = {
+  const s: Sidecar = {
     app: 'polar-puppy', schema: 1,
     file: { name: e.name, hash: e.hash, size: e.size, pageCount: e.pageCount },
     updatedAt: d.updatedAt,
     annotations: d.annotations,
     notes: d.notes,
+    bookmarks: d.bookmarks,
+    forms: d.forms,
+    importedRefs: d.importedRefs ?? undefined,
   };
   return JSON.stringify(s, null, 2);
 }
@@ -119,4 +142,21 @@ export async function primaryBackend(): Promise<Backend> {
 export async function readStoredOriginal(e: LibEntry): Promise<Blob | null> {
   const fb = await getFolderBackend();
   return (fb && (await fb.read(`${e.folder}/original.pdf`))) || (await (await getBrowserBackend()).read(`${e.folder}/original.pdf`));
+}
+
+/** Saved sidecar versions (newest first) from the primary backend. */
+export async function listVersions(e: LibEntry): Promise<{ name: string; when: string }[]> {
+  const b = await primaryBackend();
+  const names = (await b.list(`${e.folder}/versions`)).filter((n) => /^annotations-.*\.json$/.test(n));
+  return names.map((name) => {
+    const m = name.match(/annotations-(\d{4})-?(\d{2})-?(\d{2})T?(\d{2})-?(\d{2})-?(\d{2})/);
+    const when = m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : '';
+    return { name, when };
+  }).sort((a, b) => b.name.localeCompare(a.name));
+}
+
+export async function readVersion(e: LibEntry, name: string): Promise<DocData | null> {
+  const b = await primaryBackend();
+  const t = await readText(b, `${e.folder}/versions/${name}`);
+  return t ? parseSidecar(t) : null;
 }

@@ -60,7 +60,7 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
     root.style.setProperty('--thumb-w', `${thumbW}px`);
 
     const tbtn = (ic: string, label: string, fn: () => void, cls = '') => {
-      const b = h('button', { class: `org-btn ${cls}`, type: 'button', title: label, onclick: fn }, icon(ic, 17), h('span', null, label));
+      const b = h('button', { class: `org-btn ${cls}`, type: 'button', title: label, onclick: () => fn() }, icon(ic, 17), h('span', null, label));
       return b;
     };
     const selDependent: HTMLButtonElement[] = [];
