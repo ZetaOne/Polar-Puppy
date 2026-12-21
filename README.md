@@ -9,7 +9,7 @@ Rendering, text extraction, search and PDF writing are done by <a href="https://
 
 ---
 
-## What it does (v0.1)
+## What it does (v0.2)
 
 **Remembers your PDFs**
 - Recent list with thumbnails, reading progress and annotation counts.
@@ -48,6 +48,12 @@ Rendering, text extraction, search and PDF writing are done by <a href="https://
 - Unlimited undo/redo.
 - Export: annotated PDF (readable in Acrobat, Preview, Okular…), Markdown summary, JSON.
 
+**Organise, merge & split** (press **O**, or *Organise pages* in the toolbar / Pages tab)
+- Grid of pages: drag to reorder (multi-select with Shift / Ctrl-click), rotate, duplicate, delete, insert blank pages.
+- **Merge:** *Insert PDF…*, drop PDF files onto the grid, or *Merge PDFs* on the home screen. Pages are colour-coded by source.
+- **Split:** extract selected pages, or split into files every N pages, by ranges (`1-3, 4-10, 11-`), or at selected pages.
+- Non-destructive: the result is saved as a new PDF (you choose where, or it downloads) and opened. Your highlights and notes travel with their pages, even rotated or duplicated ones, and so do notes from merged PDFs already in your library.
+
 ## Keyboard shortcuts
 
 | Keys | Action |
@@ -59,7 +65,7 @@ Rendering, text extraction, search and PDF writing are done by <a href="https://
 | H / U / S / ~ with text selected | Highlight / underline / strikethrough / squiggly |
 | + − 0 9 | Zoom in / out / fit width / fit page |
 | J / K · Alt+← | Next / previous page · Back |
-| [ · ] | Toggle sidebar · notes panel |
+| [ · ] · O | Toggle sidebar · notes panel · organise pages |
 | D · I | Dark theme · night page colours |
 | Del · Esc · ? | Delete selected · close/deselect · help |
 
@@ -93,7 +99,7 @@ The build uses relative paths, so it works under any repository name.
 ## Roadmap
 
 Next up, from the [research notes](RESEARCH.md):
-page organiser (reorder / rotate / delete / insert), merge & split, form filling, signatures, true redaction,
+form filling, signatures, true redaction,
 OCR for scanned PDFs (tesseract.js), importing annotations that already exist in a PDF, two-page and split view,
 hover previews of references, read-aloud, compare two PDFs, offline install (service worker), and re-anchoring
 annotations by text when a PDF changes.

@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify';
 import { PdfActionType, MatchFlag, type PdfDocumentObject, type PdfBookmarkObject, type PdfLinkTarget, type SearchResult } from '@embedpdf/models';
 import { engine } from './engine';
 import { idb } from './idb';
-import { Ann, AnnType, ColorDef, DEFAULT_COLORS, TYPE_LABEL, inkBounds, now, relTime, safeName, uid } from './model';
+import { Ann, AnnType, ColorDef, DEFAULT_COLORS, TYPE_LABEL, inkBounds, now, relTime, safeName, sha256, uid } from './model';
 import {
   LibEntry, OpenNotice, getEntry, listLibrary, loadDocData, primaryBackend, putEntry, readStoredOriginal, removeEntry, resolveEntry, sidecarJson,
 } from './library';
@@ -12,6 +12,8 @@ import { chooseFolder, folderState, forgetFolder, getBrowserBackend, getFolderBa
 import { Viewer, type Tool, type TextSel } from './viewer';
 import { buildAnnotatedPdf, buildMarkdown, download } from './exporter';
 import { btn, clear, closePopover, debounce, h, icon, modal, modKey, popover, popoverContains, popoverOpen, toast } from './ui';
+import { openOrganizer, sourceColor, type OrganizerHost } from './organizer';
+import type { OrgSource } from './pdfops';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -141,23 +143,28 @@ async function openEntry(entry: LibEntry) {
   pickFile(entry.id);
 }
 
-async function openDocument(entry: LibEntry, bytes: ArrayBuffer, notice: OpenNotice | 'missing') {
-  await closeSession();
-  let doc: PdfDocumentObject | null = null;
+/** Open PDF bytes in PDFium, asking for a password if needed. Returns null if the user cancels. */
+async function openPdf(bytes: ArrayBuffer, name: string, idBase: string = uid()): Promise<PdfDocumentObject | null> {
   let password = '';
-  for (let attempt = 0; attempt < 4 && !doc; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      doc = await engine.openDocumentBuffer({ id: `${entry.id}-${Date.now()}`, content: bytes.slice(0) }, password ? { password } : undefined).toPromise();
+      return await engine.openDocumentBuffer({ id: `${idBase}-${Date.now()}-${attempt}`, content: bytes.slice(0) }, password ? { password } : undefined).toPromise();
     } catch (e) {
       const code = (e as { reason?: { code?: number } })?.reason?.code ?? (e as { code?: number })?.code;
       const msg = JSON.stringify(e ?? '');
       if (code === 4 || /password/i.test(msg)) {
-        const p = prompt(attempt ? 'Wrong password. Try again:' : `“${entry.name}” is password-protected. Password:`);
-        if (p == null) { renderHome(); return; }
+        const p = prompt(attempt ? 'Wrong password. Try again:' : `“${name}” is password-protected. Password:`);
+        if (p == null) return null;
         password = p;
       } else throw new Error(typeof e === 'object' && e && 'reason' in e ? (e as { reason: { message?: string } }).reason.message ?? 'cannot open' : String(e));
     }
   }
+  return null;
+}
+
+async function openDocument(entry: LibEntry, bytes: ArrayBuffer, notice: OpenNotice | 'missing') {
+  await closeSession();
+  const doc = await openPdf(bytes, entry.name, entry.id);
   if (!doc) { renderHome(); return; }
 
   entry.pageCount = doc.pageCount;
@@ -221,14 +228,14 @@ async function closeSession() {
 // ======================= Saving =======================
 
 const persistView = debounce(async () => {
-  if (!S) return;
-  const v = S.viewer.viewState();
-  const fresh = (await getEntry(S.entry.id)) ?? S.entry;
-  S.entry.view = { ...v, zoom: S.viewer.zoom };
-  fresh.view = S.entry.view;
-  fresh.annCount = S.anns.length;
+  const s = S;   // capture: the session may close while we await
+  if (!s) return;
+  s.entry.view = { ...s.viewer.viewState(), zoom: s.viewer.zoom };
+  const fresh = (await getEntry(s.entry.id)) ?? s.entry;
+  fresh.view = s.entry.view;
+  fresh.annCount = s.anns.length;
   fresh.openedAt = now();
-  await putEntry({ ...fresh, handle: S.entry.handle ?? fresh.handle, thumb: S.entry.thumb ?? fresh.thumb });
+  await putEntry({ ...fresh, handle: s.entry.handle ?? fresh.handle, thumb: s.entry.thumb ?? fresh.thumb });
 }, 600);
 
 function markChanged(kind: 'ann' | 'notes') {
@@ -581,6 +588,127 @@ function openSearch() {
   if (inp) { if (sel && sel.length < 80) { inp.value = sel; runSearch(sel); } inp.focus(); inp.select(); }
 }
 
+// ======================= Organiser: organise / merge / split =======================
+
+const multiInput = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true }) as HTMLInputElement;
+document.body.append(multiInput);
+
+/** Let the user pick one or more PDFs. Resolves [] if cancelled. */
+async function pickPdfFiles(): Promise<File[]> {
+  if (window.showOpenFilePicker) {
+    try {
+      const handles = await window.showOpenFilePicker({ id: 'polar-puppy-open', multiple: true, types: [{ description: 'PDF documents', accept: { 'application/pdf': ['.pdf'] } }] });
+      return Promise.all(handles.map((x) => x.getFile()));
+    } catch (e) {
+      if ((e as DOMException).name === 'AbortError') return [];
+      throw e;
+    }
+  }
+  return new Promise((resolve) => {
+    multiInput.value = '';
+    multiInput.onchange = () => resolve([...(multiInput.files ?? [])]);
+    multiInput.oncancel = () => resolve([]);
+    multiInput.click();
+  });
+}
+
+/** Open a file as an organiser source; brings along its annotations if it's in the library. */
+async function fileToSource(file: File): Promise<OrgSource | null> {
+  const bytes = await file.arrayBuffer();
+  const doc = await openPdf(bytes, file.name);
+  if (!doc) return null;
+  const hash = await sha256(bytes);
+  const known = (await listLibrary()).find((e) => e.hash === hash);
+  const anns = known ? (await loadDocData(known)).annotations : [];
+  return { name: file.name, doc, anns, color: '', owned: true };
+}
+
+async function filesToSources(files: File[]): Promise<OrgSource[]> {
+  const out: OrgSource[] = [];
+  for (const f of files) { const s = await fileToSource(f); if (s) out.push(s); }  // one at a time: password prompts
+  return out;
+}
+
+async function writeSidecarFor(entry: LibEntry, anns: Ann[]) {
+  const json = sidecarJson(entry, { annotations: anns, notes: '', updatedAt: now() });
+  const targets = new Set<Backend>([await primaryBackend(), await getBrowserBackend()]);
+  for (const b of targets) await b.write(`${entry.folder}/annotations.json`, json);
+}
+
+const PDF_TYPES = [{ description: 'PDF document', accept: { 'application/pdf': ['.pdf'] } }];
+
+const orgHost: OrganizerHost = {
+  pickSources: async () => filesToSources(await pickPdfFiles()),
+  filesToSources,
+
+  async saveAsNew(name, build) {
+    // Ask where to save first (needs the click's user activation), then build.
+    let handle: FileSystemFileHandle | undefined;
+    if (window.showSaveFilePicker) {
+      try { handle = await window.showSaveFilePicker({ suggestedName: name, types: PDF_TYPES }); }
+      catch (e) { if ((e as DOMException).name === 'AbortError') return false; throw e; }
+    }
+    const { bytes, anns } = await build();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    if (handle) { const w = await handle.createWritable(); await w.write(blob); await w.close(); }
+    else download(blob, name);
+    const file = handle ? await handle.getFile() : new File([blob], name, { type: 'application/pdf' });
+    const { entry, notice } = await resolveEntry(file, handle);
+    if (notice === 'new' && anns.length) await writeSidecarFor(entry, anns);
+    await openDocument(entry, bytes, notice === 'new' ? 'new' : notice);
+    toast(handle ? `Saved “${file.name}” and opened it.` : `Downloaded “${file.name}” and opened it here.`, 'ok', 4500);
+    return true;
+  },
+
+  async saveParts(parts) {
+    if (window.showDirectoryPicker) {
+      let dir: FileSystemDirectoryHandle;
+      try { dir = await window.showDirectoryPicker({ id: 'polar-puppy-split', mode: 'readwrite' }); }
+      catch (e) { if ((e as DOMException).name === 'AbortError') return false; throw e; }
+      for (const p of parts) {
+        const bytes = await p.build();
+        const fh = await dir.getFileHandle(p.name, { create: true });
+        const w = await fh.createWritable(); await w.write(new Blob([bytes], { type: 'application/pdf' })); await w.close();
+      }
+      toast(`Saved ${parts.length} PDF${parts.length === 1 ? '' : 's'} to “${dir.name}”.`, 'ok', 5000);
+    } else {
+      for (const p of parts) {
+        download(new Blob([await p.build()], { type: 'application/pdf' }), p.name);
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      toast(`Downloaded ${parts.length} PDF${parts.length === 1 ? '' : 's'}.`, 'ok', 5000);
+    }
+    return true;
+  },
+};
+
+async function organiseCurrent(startWith?: 'split' | 'insert') {
+  if (!S) return;
+  closePopover();
+  if (S.dirty) await saveSidecars();
+  const s = S;
+  await openOrganizer({
+    title: `Organise pages — ${s.entry.name}`,
+    baseName: safeName(s.entry.name),
+    sources: [{ name: s.entry.name, doc: s.doc, anns: s.anns, color: sourceColor(0), owned: false }],
+    host: orgHost,
+    startWith,
+  });
+}
+
+async function mergeFromHome() {
+  try {
+    const files = await pickPdfFiles();
+    if (!files.length) return;
+    const sources = await filesToSources(files);
+    if (!sources.length) return;
+    sources.forEach((s, i) => (s.color = sourceColor(i)));
+    await openOrganizer({ title: sources.length > 1 ? `Merge ${sources.length} PDFs` : 'Organise pages', baseName: safeName(sources[0].name), sources, host: orgHost });
+  } catch (e) {
+    toast(`Could not open: ${(e as Error).message}`, 'error');
+  }
+}
+
 // ======================= Home (library) =======================
 
 function showLoading(msg: string) {
@@ -656,6 +784,7 @@ async function renderHome() {
         h('p', { class: 'sub' }, 'Runs entirely in your browser with PDFium WebAssembly. Your files never leave this computer.'),
         h('div', { class: 'hero-actions' },
           h('button', { class: 'primary big', onclick: () => pickFile() }, icon('open'), 'Open PDF'),
+          h('button', { class: 'ghost big', onclick: mergeFromHome, title: 'Combine several PDFs, reorder pages, then save as one' }, icon('merge'), 'Merge PDFs'),
           h('span', { class: 'hint' }, `or drop a file anywhere · ${modKey}+O`)))),
     folderCard,
     h('section', { class: 'recent' },
@@ -744,6 +873,7 @@ function renderTopbar() {
       btn('zoomIn', 'Zoom in (+)', () => s.viewer.zoomBy(1.15)),
       h('span', { class: 'sep' }),
       btn('search', `Search (${modKey}+F)`, openSearch),
+      btn('organise', 'Organise pages: reorder, rotate, delete, merge, split (O)', () => organiseCurrent()),
       btn('save', `Save annotated PDF to working folder (${modKey}+S)`, () => savePdf(true)),
       btn('notes', 'Notes panel (])', toggleNotes, { class: settings.notesPanel ? 'on' : '' }),
       more),
@@ -785,6 +915,11 @@ function showMoreMenu(anchor: HTMLElement) {
   const menu = h('div', { class: 'menu' },
     item('pdf', 'Download annotated PDF', downloadAnnotated),
     item('md', 'Export notes & highlights (Markdown)', () => S && download(buildMarkdown(S.entry.name, S.notes, S.anns, settings.colors), `${safeName(S.entry.name)} - notes.md`)),
+    h('hr'),
+    item('organise', 'Organise pages…', () => organiseCurrent(), 'O'),
+    item('merge', 'Merge with other PDFs…', () => organiseCurrent('insert')),
+    item('split', 'Split / extract pages…', () => organiseCurrent('split')),
+    h('hr'),
     item('json', 'Export annotations (JSON)', () => S && download(sidecarJson(S.entry, { annotations: S.anns, notes: S.notes, updatedAt: S.updatedAt }), `${safeName(S.entry.name)} - annotations.json`)),
     h('hr'),
     item(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'Light / dark theme', toggleTheme, 'D'),
@@ -861,7 +996,7 @@ function renderThumbs() {
     thumbIO.observe(t);
   }
   clear(sidebarBody);
-  sidebarBody.append(list);
+  sidebarBody.append(h('div', { class: 'thumbs-head' }, h('button', { class: 'ghost small', type: 'button', onclick: () => organiseCurrent() }, icon('organise', 14), 'Organise pages')), list);
   requestAnimationFrame(() => list.querySelector('.thumb.current')?.scrollIntoView({ block: 'center' }));
 }
 
@@ -1039,7 +1174,7 @@ function showHelp() {
     ['1 – 5', 'Pick colour'], ['Select text', 'Colour = highlight · U / S / ~ = underline, strike, squiggly'],
     ['Del', 'Delete selected annotation'], ['+ / − / 0 / 9', 'Zoom in / out / fit width / fit page'], [`${modKey}+wheel`, 'Zoom at pointer'],
     ['J / K', 'Next / previous page'], ['Alt+←', 'Back after following a link'], ['[ / ]', 'Toggle sidebar / notes'],
-    ['D / I', 'Dark theme / night page colours'], ['Esc', 'Close popup, deselect, back to select tool'], ['?', 'This help'],
+    ['D / I', 'Dark theme / night page colours'], ['Esc', 'Close popup, deselect, back to select tool'], ['O', 'Organise pages (reorder, rotate, merge, split)'], ['?', 'This help'],
   ];
   modal('Keyboard shortcuts', h('div', null,
     h('table', { class: 'keys' }, ...rows.map(([k, d]) => h('tr', null, h('td', null, h('kbd', null, k)), h('td', null, d)))),
@@ -1137,6 +1272,7 @@ addEventListener('keydown', (e) => {
   if (lower === 'k') { S.viewer.goTo(S.viewer.current - 1); return; }
   if (lower === 'd') { toggleTheme(); return; }
   if (lower === 'i') { toggleNight(); return; }
+  if (lower === 'o') { organiseCurrent(); return; }
 });
 
 document.addEventListener('pointerdown', (e) => {
@@ -1144,10 +1280,11 @@ document.addEventListener('pointerdown', (e) => {
   if (popoverOpen() && !popoverContains(t) && !(t as HTMLElement).closest?.('.text-layer, .tool-layer')) closePopover();
 }, true);
 
-addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
+addEventListener('dragover', (e) => { e.preventDefault(); if (!document.body.classList.contains('organizing')) document.body.classList.add('dragging'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
 addEventListener('drop', async (e) => {
   e.preventDefault();
+  if (document.body.classList.contains('organizing')) return;
   document.body.classList.remove('dragging');
   const item = [...(e.dataTransfer?.items ?? [])].find((i) => i.kind === 'file');
   if (!item) return;

@@ -4,7 +4,7 @@ import {
   MousePointer2, Undo2, Redo2, Search, ZoomIn, ZoomOut, Sun, Moon, Save, Download, PanelLeft, PanelRight,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X, Trash, Settings, Copy, MessageSquare, LayoutGrid, ListTree,
   House, FolderCog, Keyboard, ArrowLeft, FileDown, Spline, FileBraces, FileText, Library, Plug, MoonStar, Eye,
-  NotebookPen, Link, type IconNode,
+  NotebookPen, Link, Files, Combine, Scissors, RotateCcw, RotateCw, CopyPlus, FilePlus, FileStack, FileOutput, CheckCheck, type IconNode,
 } from 'lucide';
 
 const ICONS: Record<string, IconNode> = {
@@ -15,6 +15,8 @@ const ICONS: Record<string, IconNode> = {
   x: X, trash: Trash, settings: Settings, copy: Copy, comment: MessageSquare, thumbs: LayoutGrid, outline: ListTree,
   home: House, folder: FolderCog, keyboard: Keyboard, back: ArrowLeft, pdf: FileDown, json: FileBraces, md: FileText,
   library: Library, plug: Plug, night: MoonStar, eye: Eye, notes: NotebookPen, link: Link,
+  organise: Files, merge: Combine, split: Scissors, rotL: RotateCcw, rotR: RotateCw, dup: CopyPlus, blank: FilePlus,
+  insertPdf: FileStack, extract: FileOutput, selectAll: CheckCheck,
 };
 
 export function icon(name: keyof typeof ICONS | string, size = 18): SVGElement {
