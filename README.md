@@ -24,6 +24,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - [PDF tools: numbers, watermarks, crop, compress, OCR, compare](#pdf-tools-numbers-watermarks-crop-compress-ocr-compare)
 - [Your library & global search](#your-library--global-search)
 - [Where your work is saved](#where-your-work-is-saved)
+- [Sync across devices & backup](#sync-across-devices--backup)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Browser support](#browser-support) · [Privacy & limitations](#privacy--limitations) · [Development](#development)
 
@@ -33,21 +34,25 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - **It never touches your original.** When you start editing, it creates a folder holding a copy of the file, your annotations, your notes and saved versions. You can undo anything, or restore an earlier version.
 - **It's a real editor, not just a viewer.** You can fill forms, sign, stamp, edit text, truly redact, organise pages, merge, split, crop, number pages, compress, password-protect, OCR scans, and compare versions.
 - **It's private and offline.** It is a static web page with no server. A service worker lets it run offline once it has loaded.
+- **Your reading follows you.** You can sign in with Google to sync your library, highlights and notes across devices through a private folder in your own Google Drive. You can also keep a backup file without signing in.
 
-<img src="docs/gifs/mascot.gif" width="240" align="right" alt="The 3-D Polar Puppy mascot: a polar bear cub with glasses reading on an ice floe, turning and looking up">
+<img src="docs/gifs/mascot.gif" width="240" align="right" alt="The 3-D Polar Puppy mascot: a polar bear cub with glasses reading on an ice floe beside a seal and a puffin, turning and looking up">
 
-**Meet the puppy.** The home screen shows a 3-D polar bear cub, drawn live in WebGL with three.js. It lies on an ice floe, reading a book through its round glasses. Like a real polar bear it has:
+**Meet the puppy.** The home screen shows a 3-D polar bear cub, drawn live in WebGL with three.js. It lies on an ice floe, reading a book through its round glasses; the book's cover is the app's icon. Like a real polar bear it has:
 - a long muzzle with a black nose and lips
 - small round ears
 - a long neck and body
 - big paws with black claws and pads
 
+It has company on the floe: a **ringed seal** that looks around and now and then lifts its head and tail and slaps a flipper, and an **Atlantic puffin** holding two fish in its beak, which turns its head and flaps its wings. Snow drifts down. Both animals share the bear's Arctic home, so there are no penguins (they live at the other pole).
+
 The floe rocks gently on the water. The cub breathes, blinks and turns its pages, and it **looks up at you** when your pointer comes near.
 - **Drag** to spin it round (it keeps turning a little after you let go).
-- **Click** it, or press Enter, to say hello: it perks up, wiggles its ears and turns a page.
+- **Click** it, or press Enter, to say hello: the cub perks up, wiggles its ears and turns a page; the seal lifts its head and the puffin flaps.
 - **Double-click** resets the view.
 - With *reduce motion* switched on it holds still, but you can still turn it.
 - three.js loads only on the home screen, so the reader stays light. Where WebGL is not available, the flat logo is shown instead.
+- On slow machines or without a GPU it lowers its own frame rate, so the rest of the app never feels sluggish.
 
 <br clear="right">
 
@@ -108,7 +113,7 @@ Press **O**, or use **Organise pages** in the Pages tab.
 - **Ctrl+K** opens the **command palette**. It reaches every action, and you can also type a page number, a bookmark, an annotation, an open tab, or just text to search.
 - **Bookmarks (Ctrl+B)** appear in the Outline tab next to the PDF's own outline.
 - **Back / forward (Alt+← / Alt+→)** after following links. Hovering an internal link previews where it goes.
-- **Deep links**: *Copy link to this page* or *Copy link to annotation* reopens the same spot (in the same browser).
+- **Deep links**: *Copy link to this page* or *Copy link to annotation* reopens the same spot, in this browser or on any device that syncs the same library.
 
 ## Views: tabs, split view, spreads, themes & presentation
 
@@ -165,6 +170,43 @@ Pick a working folder once (Chrome, Edge, Brave or Opera). When you start editin
 
 Everything autosaves. If you don't choose a folder, or your browser can't access folders, everything is kept in private browser storage, and you can export at any time.
 
+## Sync across devices & backup
+
+Everything lives in your browser until you choose otherwise. There are two ways to make sure your reading is never lost.
+
+**Sign in with Google (sync).** Click *Sign in with Google* on the home screen, then do the same on your other devices.
+- **What syncs:**
+  - the papers in your library, with tags and reading progress (page, zoom, time spent, pages seen);
+  - highlights and other annotations;
+  - notes, bookmarks and form values;
+  - colours, signatures and stamps.
+- **Where it goes:** a hidden app folder in *your* Google Drive. There is no Polar Puppy server, and the app can't see your other Drive files.
+- **When it syncs:** when you sign in, when you switch back to the tab, when you come back online, and every few minutes. Click the cloud button (home screen or reader toolbar) to sync now.
+- **Edits on two devices are merged, not overwritten:**
+  - a highlight added on one device and another added on the other device: you keep both;
+  - something deleted on one device: it is deleted everywhere, unless the other device changed it meanwhile;
+  - notes edited on both devices: both versions are kept, with the other device's text marked *Also written on another device*.
+- **PDFs:** by default only your notes and annotations sync. The first time you open a paper on a new device, Polar Puppy asks you to pick the file once; it recognises the file by content, whatever its name. Switch on **Also sync PDFs** in *Settings → Sync & backup* to upload the PDFs too, so any device opens them straight away. This uses your Drive storage.
+- **Your controls:** *Settings → Sync & backup* lets you see Drive usage, switch account, sign out or delete everything Polar Puppy stored in Drive.
+
+**Backup file (no account).** Choose *Backup* on the home screen, or *Back up library* in the command palette (Ctrl+K). This downloads one `.json` file with your whole library, optionally including the PDFs. *Restore* merges a backup into any browser and never overwrites newer work.
+
+### Setting up Google sign-in (for whoever hosts the site)
+
+Google needs an OAuth **client ID** for each website that offers sign-in. It's free and takes about five minutes:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/library/drive.googleapis.com), create a project and **enable the Google Drive API**.
+2. In **Google Auth Platform**:
+   - set up the consent screen as *External*, with the app name "Polar Puppy";
+   - under *Data access*, add the scope `https://www.googleapis.com/auth/drive.appdata`;
+   - while the app is in *Testing*, add each Google account that will sign in under *Audience → Test users*. Alternatively, publish the app: the `drive.appdata` scope is not a restricted scope.
+3. Under **Clients**, create a client of type *Web application*. Add your site's origin (for example `https://<user>.github.io`, and `http://localhost:5173` for development) as an **Authorised JavaScript origin**.
+4. Give the app the client ID, in either of two ways:
+   - **At build time:** set `VITE_GOOGLE_CLIENT_ID`. For GitHub Pages, add a repository *variable* named `GOOGLE_CLIENT_ID` (*Settings → Secrets and variables → Actions → Variables*); the deploy workflow passes it to the build.
+   - **In the app:** if no ID is built in, *Sign in with Google* opens a setup dialog with these steps and a box to paste the ID. It is saved in that browser only.
+
+A client ID is public by design; it is not a password. No client secret is used.
+
 ## Keyboard shortcuts
 
 Every single-key shortcut can be changed in **Settings → Keyboard shortcuts**. Press **?** in the app to see the current list.
@@ -198,10 +240,12 @@ Every single-key shortcut can be changed in **Settings → Keyboard shortcuts**.
 
 ## Privacy & limitations
 
-- PDFs, notes and annotations stay on your device. There is no server, no account and no analytics.
+- PDFs, notes and annotations stay on your device. There is no server, no Polar Puppy account and no analytics.
+- If you turn on sync, your library and notes go to a hidden app folder in **your own** Google Drive, straight from your browser. Polar Puppy asks only for that folder (`drive.appdata`), so it cannot see any of your other files. PDFs are uploaded only if you switch on *Also sync PDFs*.
 - **OCR** is the one exception to "nothing downloaded later": on first use it fetches the tesseract.js engine and language data from a CDN (jsDelivr). Your document is never sent anywhere.
 - Signatures are image e-signatures, not certificate-based digital signatures.
-- Deep links (`#doc=…&p=…`) only work in the browser that holds the library.
+- Deep links (`#doc=…&p=…`) work in the browser that holds the library, and on any device that syncs it.
+- Google sign-in lasts an hour at a time (Google's rule for apps without a server). After that, sync pauses until you click **Reconnect**; nothing is lost meanwhile.
 - Compression only re-encodes JPEG images, so text-only or vector-heavy PDFs may not shrink much.
 - *Edit existing text* replaces whole lines with a standard font. It is best for small corrections.
 
@@ -231,6 +275,7 @@ Source map:
 | `src/globalsearch.ts` | Global search |
 | `src/readaloud.ts` | Read aloud |
 | `src/storage.ts`, `src/library.ts` | Folders, IndexedDB, file identity |
+| `src/sync.ts`, `src/syncdata.ts`, `src/gdrive.ts`, `src/syncui.ts` | Google Drive sync (three-way merge), backup & restore |
 | `src/mascot3d.ts` | 3-D mascot (three.js) |
 | `public/sw.js` | Offline cache |
 
@@ -242,7 +287,7 @@ The included workflow (`.github/workflows/deploy.yml`) builds and deploys on eve
 
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-The build uses relative paths, so it works under any repository name.
+The build uses relative paths, so it works under any repository name. To build in Google sign-in, add the repository variable `GOOGLE_CLIENT_ID` (see [Setting up Google sign-in](#setting-up-google-sign-in-for-whoever-hosts-the-site)).
 
 ## License
 

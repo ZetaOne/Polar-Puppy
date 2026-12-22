@@ -19,7 +19,7 @@ export async function indexDocument(engine: Engine, entry: LibEntry, doc: PdfDoc
   }
   await idb.set('kv', `text:${entry.id}`, { hash: entry.hash, pages } satisfies TextIndex);
   entry.textIndexed = entry.hash;
-  await putEntry(entry);
+  await putEntry(entry, true); // device-only field
 }
 
 export const dropIndex = (id: string) => idb.del('kv', `text:${id}`);

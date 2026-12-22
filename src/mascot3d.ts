@@ -1,17 +1,19 @@
 // The Polar Puppy mascot as an interactive 3-D object (three.js, loaded only on the home screen):
-// a polar bear cub lying on an ice floe, reading a book through its glasses.
+// a polar bear cub lying on an ice floe, reading a book through its glasses, with a ringed seal and a
+// puffin (fish in beak) for company while snow drifts down.
 // Behaviour follows the Explainer-Notes 3-D book: it floats and sways by itself, drag turns it with
 // momentum, double-click resets. The cub also looks up at you when the pointer comes near, blinks,
 // turns a page now and then, and perks up when clicked. Falls back to the SVG logo without WebGL.
 import {
   BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, CylinderGeometry, DataTexture,
   DirectionalLight, DoubleSide, Group, HemisphereLight, Material, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter,
-  PerspectiveCamera, PlaneGeometry, RedFormat, SRGBColorSpace, Scene, SphereGeometry, TorusGeometry, Vector3, WebGLRenderer,
+  PerspectiveCamera, PlaneGeometry, RedFormat, SRGBColorSpace, Scene, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector3, WebGLRenderer,
 } from 'three';
 
 // Polar bear fur is creamy, not paper white; nose, lips, claws and pads are black.
 const FUR = 0xf8f3e7, MUZZLE = 0xf1e8d4, EAR_IN = 0xcdbfa8, BLACK = 0x1c1e24, LINE = 0x6d7f8e, RED = 0xd62839, LENS = 0xbfe3f7;
 const ICE_TOP = 0xe8f4fc;
+const SEAL = 0x8f9cab, SEAL_DARK = 0x67727f, SEAL_LIGHT = 0xc3ccd5, PUFFIN = 0x24272e, ORANGE = 0xf26a2e, FISH = 0xb9c8d6;
 
 type V3 = [number, number, number];
 interface Opts { pos?: V3; scale?: V3 | number; rot?: V3; outline?: number | false; line?: Material }
@@ -43,7 +45,7 @@ function create(): Mascot | null {
   el.className = 'mascot';
   el.tabIndex = 0;
   el.setAttribute('role', 'img');
-  el.setAttribute('aria-label', 'Polar Puppy: a polar bear cub with glasses, lying on an ice floe reading a book. Drag to turn it, click to say hello.');
+  el.setAttribute('aria-label', 'Polar Puppy: a polar bear cub with glasses, lying on an ice floe reading a book, with a seal and a puffin beside it. Drag to turn it, click to say hello.');
   el.title = 'Drag to turn · click to say hello · double-click to reset';
   el.append(renderer.domElement);
 
@@ -109,7 +111,7 @@ function create(): Mascot | null {
     transparent: true, depthWrite: false,
   }));
   shadow.rotation.x = -Math.PI / 2;
-  shadow.scale.set(0.8, 1.15, 1);
+  shadow.scale.set(1, 1.15, 1);
   shadow.position.y = -0.75;
   scene.add(shadow);
 
@@ -124,7 +126,7 @@ function create(): Mascot | null {
       const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
       const a = Math.atan2(z, x);
       const k = 1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5 + 2) + (y > 0 ? 0 : -0.04);
-      p.setXYZ(i, x * k, y + (y > 0 ? 0.04 * Math.sin(a * 4) * (Math.hypot(x, z) > 1 ? 1 : 0) : 0), z * k * 1.62);
+      p.setXYZ(i, x * k * 1.3, y + (y > 0 ? 0.04 * Math.sin(a * 4) * (Math.hypot(x, z) > 1 ? 1 : 0) : 0), z * k * 1.62);
     }
     floeGeo.computeVertexNormals();
   }
@@ -218,9 +220,17 @@ function create(): Mascot | null {
   const coverTex = canvasTex(256, 320, (g) => {
     g.fillStyle = '#d62839'; g.fillRect(0, 0, 256, 320);
     g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 34, 256, 10); g.fillRect(0, 276, 256, 10);
-    g.font = '900 120px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
-    g.save(); g.translate(128, 162); g.rotate(-0.12); g.fillText('PP', 0, 0); g.restore();
   });
+  // the app's favicon (the bear-face "PP" tile) as the cover art; drawn once the SVG has loaded
+  {
+    const art = new Image();
+    art.onload = () => {
+      const g = (coverTex.image as HTMLCanvasElement).getContext('2d')!;
+      g.drawImage(art, 18, 50, 220, 220);
+      coverTex.needsUpdate = true;
+    };
+    art.src = new URL('favicon.svg', document.baseURI).href;
+  }
   const W = 0.72, H = 0.95;
   for (const s of [-1, 1]) {
     const half = new Group(); half.rotation.z = s * open; // outer edges raised: a shallow V
@@ -235,13 +245,103 @@ function create(): Mascot | null {
   flipper.add(leaf); flipper.position.y = 0.065; flipper.visible = false;
   book.add(flipper);
 
+  // ---------- a ringed seal hauled out at the front-left of the floe ----------
+  const seal = new Group();
+  seal.position.set(-1.55, 0, 0.75); seal.rotation.y = 0.25;
+  root.add(seal);
+  seal.add(blob(SEAL, [0, 0.25, 0], [0.33, 0.25, 0.7]));
+  // grey rings on its back: flattened dark dots sitting on the body's surface
+  for (const [x, z] of [[-0.14, 0.3], [0.12, 0.15], [-0.05, -0.05], [0.16, -0.3], [-0.17, -0.25], [0.02, -0.5], [0.03, 0.42]] as const) {
+    const yy = 0.25 + 0.25 * Math.sqrt(Math.max(0, 1 - (x / 0.33) ** 2 - (z / 0.7) ** 2));
+    seal.add(blob(SEAL_DARK, [x, yy - 0.005, z], [0.055, 0.016, 0.07], { outline: false, rot: [z * 0.9, 0, -x * 2.2] }));
+  }
+  seal.add(blob(SEAL_LIGHT, [0, 0.12, 0.05], [0.26, 0.1, 0.55], { outline: false })); // pale belly
+  const sealHead = new Group(); sealHead.position.set(0, 0.36, 0.6);
+  seal.add(sealHead);
+  sealHead.add(blob(SEAL, [0, 0.04, 0.05], [0.24, 0.22, 0.25]));
+  sealHead.add(blob(SEAL_LIGHT, [0, -0.04, 0.24], [0.14, 0.1, 0.12], { outline: 0.04 })); // muzzle
+  sealHead.add(blob(BLACK, [0, 0.0, 0.355], [0.045, 0.03, 0.025], { outline: false }));    // nose
+  const sealEyes: Group[] = [];
+  for (const s of [-1, 1]) {
+    const e = new Group(); e.position.set(s * 0.115, 0.1, 0.22); e.rotation.y = s * 0.4;
+    e.add(blob(BLACK, [0, 0, 0], [0.06, 0.068, 0.04], { outline: false }));
+    e.add(part(sphere, flat(0xffffff), { pos: [0.018, 0.026, 0.03], scale: 0.018, outline: false }));
+    sealHead.add(e); sealEyes.push(e);
+    for (const w of [-1, 0, 1]) sealHead.add(rod(flat(0x4d5763), [s * 0.08, -0.04 + w * 0.02, 0.31], [s * 0.3, -0.02 + w * 0.05, 0.34 - Math.abs(w) * 0.03], 0.005));
+  }
+  const flippers: Group[] = [];
+  for (const s of [-1, 1]) {
+    const f = new Group(); f.position.set(s * 0.27, 0.16, 0.3); f.rotation.set(0, s * 0.5, s * 0.35);
+    f.add(blob(SEAL_DARK, [s * 0.05, 0, 0.1], [0.06, 0.035, 0.16]));
+    seal.add(f); flippers.push(f);
+  }
+  const hind = new Group(); hind.position.set(0, 0.2, -0.66);
+  for (const s of [-1, 1]) hind.add(blob(SEAL_DARK, [s * 0.08, 0, -0.14], [0.11, 0.03, 0.2], { rot: [0, s * 0.35, 0] }));
+  seal.add(hind);
+
+  // ---------- an Atlantic puffin at the back-right, fish in its beak ----------
+  const puffin = new Group();
+  puffin.position.set(1.85, 0, 0.75); puffin.rotation.y = -0.2; puffin.scale.setScalar(1.05);
+  root.add(puffin);
+  puffin.add(blob(PUFFIN, [0, 0.4, 0], [0.2, 0.3, 0.2]));
+  puffin.add(blob(0xf7f6f2, [0, 0.36, 0.08], [0.16, 0.24, 0.14], { outline: false })); // white front
+  puffin.add(blob(PUFFIN, [0, 0.2, -0.17], [0.08, 0.04, 0.12], { rot: [0.5, 0, 0] }));    // tail
+  for (const s of [-1, 1]) puffin.add(blob(ORANGE, [s * 0.08, 0.025, 0.07], [0.07, 0.025, 0.11]));
+  const wings: Group[] = [];
+  for (const s of [-1, 1]) {
+    const w = new Group(); w.position.set(s * 0.17, 0.58, -0.02);
+    w.add(blob(PUFFIN, [s * 0.03, -0.17, 0], [0.05, 0.2, 0.12]));
+    puffin.add(w); wings.push(w);
+  }
+  const pHead = new Group(); pHead.position.set(0, 0.76, 0.02);
+  puffin.add(pHead);
+  pHead.add(blob(PUFFIN, [0, 0.02, 0], [0.16, 0.16, 0.16]));
+  pHead.add(blob(0xf1f0ec, [0, -0.02, 0.04], [0.155, 0.12, 0.14], { outline: false })); // white face
+  const pEyes: Group[] = [];
+  for (const s of [-1, 1]) {
+    const e = new Group(); e.position.set(s * 0.1, 0.02, 0.12); e.rotation.y = s * 0.5;
+    e.add(blob(BLACK, [0, 0, 0], [0.03, 0.032, 0.02], { outline: false }));
+    e.add(blob(RED, [0, 0, -0.004], [0.042, 0.044, 0.018], { outline: false }));
+    pHead.add(e); pEyes.push(e);
+  }
+  pHead.add(blob(0x7c8794, [0, -0.02, 0.15], [0.05, 0.075, 0.025], { outline: false }));   // grey beak base
+  pHead.add(blob(ORANGE, [0, -0.03, 0.21], [0.045, 0.085, 0.09], { outline: 0.06 }));      // tall striped beak
+  pHead.add(blob(0xf5c542, [0, -0.025, 0.2], [0.047, 0.07, 0.015], { outline: false }));
+  for (const [dx, a] of [[0, 0.25], [0.02, -0.35]] as const) {                            // two little fish
+    const fish = new Group(); fish.position.set(dx, -0.08, 0.24); fish.rotation.set(0, Math.PI / 2, a);
+    fish.add(blob(FISH, [0, 0, 0], [0.025, 0.03, 0.15], { outline: 0.08 }));
+    fish.add(blob(FISH, [0, 0, -0.17], [0.012, 0.04, 0.03], { outline: false }));
+    pHead.add(fish);
+  }
+
+  // ---------- snow ----------
+  const flakeMat = new SpriteMaterial({
+    map: canvasTex(64, 64, (g) => {
+      g.translate(32, 32); g.lineCap = 'round';
+      for (const [w, c] of [[9, 'rgba(110,140,170,.75)'], [5, '#ffffff']] as const) {
+        g.strokeStyle = c; g.lineWidth = w;
+        for (let i = 0; i < 3; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); g.stroke(); }
+      }
+    }),
+    transparent: true, depthWrite: false,
+  });
+  const flakes = Array.from({ length: 16 }, (_, i) => {
+    const f = new Sprite(flakeMat);
+    const sz = 0.09 + ((i * 37) % 7) * 0.012;
+    f.scale.set(sz, sz, 1);
+    f.userData = { x: -3 + ((i * 53) % 61) / 10, y: -0.6 + ((i * 29) % 36) / 10, z: -1.5 + ((i * 17) % 31) / 10, sp: 0.18 + ((i * 13) % 9) * 0.025, ph: i * 1.7 };
+    scene.add(f);
+    return f;
+  });
+
   // ---------- interaction ----------
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const REST_YAW = 0.42; // three-quarter view, so the long muzzle reads
   let yaw = 0, yawVel = 0, pitch = 0, dragging = false, moved = 0, lastX = 0, lastY = 0, near = false;
   const look = { x: 0, y: 0, tx: 0, ty: 0, up: 0 };
   let perkT = -1, flipT = -1, blinkT = -1, nextBlink = 2, nextRead = 5;
-  const hello = () => { if (perkT < 0) perkT = 0; if (flipT < 0) flipT = 0; blinkT = 0; };
+  let sealT = -1, nextSeal = 4, flapT = -1, nextFlap = 7;
+  const hello = () => { if (perkT < 0) perkT = 0; if (flipT < 0) flipT = 0; blinkT = 0; if (sealT < 0) sealT = 0; if (flapT < 0) flapT = 0; };
 
   el.addEventListener('pointerdown', (e) => {
     dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; yawVel = 0;
@@ -287,13 +387,18 @@ function create(): Mascot | null {
   let visible = true;
   new IntersectionObserver((en) => { visible = en[0]?.isIntersecting ?? true; if (visible) start(); }).observe(el);
 
-  let raf = 0, last = 0, clock = 0;
+  // Adaptive frame rate: keep rendering to a small share of the main thread (about 12% when idle, 35% while
+  // being dragged), so on slow or GPU-less machines the bear never makes the rest of the app sluggish.
+  let raf = 0, last = 0, clock = 0, frames = 0, cost = lite ? 20 : 2;
+  const gl = renderer.getContext();
+  const fullRate = new URLSearchParams(location.search).has('mascot-full'); // for recording the README GIF
   const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
   function frame(now: number) {
     raf = 0;
     if (!el.isConnected || !visible || document.hidden) { last = 0; return; }
-    if (lite && last && now - last < 48) { raf = requestAnimationFrame(frame); return; }
-    const dt = last ? Math.min(0.064, (now - last) / 1000) : 0.016;
+    const gap = fullRate ? 0 : Math.max(lite ? 48 : 0, cost / (dragging || near ? 0.35 : 0.12));
+    if (last && now - last < gap - 4) { raf = requestAnimationFrame(frame); return; }
+    const dt = last ? Math.min(0.25, (now - last) / 1000) : 0.016;
     last = now;
     const still = reduce.matches;
     if (!still) clock += dt;
@@ -320,7 +425,7 @@ function create(): Mascot | null {
       if (p >= 1) { perkT = -1; ears.forEach((e) => (e.rotation.x = -0.2)); }
     }
     root.position.y = y;
-    shadow.scale.set(0.8 - y * 0.3, 1.15 - y * 0.3, 1);
+    shadow.scale.set(1 - y * 0.3, 1.15 - y * 0.3, 1);
     torso.scale.set(1, 1 + 0.018 * Math.sin(s * 2.1), 1);        // breathing
     tail.position.x = 0.04 * Math.sin(s * 3.1);
 
@@ -344,6 +449,44 @@ function create(): Mascot | null {
       eyes.forEach((e) => (e.scale.y = Math.max(0.1, Math.min(1, k))));
       if (blinkT >= 1) { blinkT = -1; eyes.forEach((e) => (e.scale.y = 1)); }
     }
+    const sb = (s * 0.37 + 2) % 4.3; // the seal and puffin blink on their own schedule
+    sealEyes.forEach((e) => (e.scale.y = sb < 0.12 ? 0.15 : 1));
+    pEyes.forEach((e) => (e.scale.y = (s * 0.29 + 1.3) % 3.7 < 0.1 ? 0.15 : 1));
+
+    // seal: breathes and looks about; now and then lifts head and tail ("banana pose") and slaps a flipper
+    if (!still) { nextSeal -= dt; if (nextSeal <= 0 && sealT < 0) { sealT = 0; nextSeal = 7 + Math.random() * 6; } }
+    let lift = 0;
+    if (sealT >= 0) {
+      sealT += dt / 2.2;
+      lift = Math.sin(Math.PI * Math.min(1, sealT)) ** 0.7;
+      flippers[1].rotation.z = 0.35 + 0.5 * Math.abs(Math.sin(sealT * Math.PI * 5)) * lift;
+      if (sealT >= 1) { sealT = -1; lift = 0; flippers[1].rotation.z = 0.35; }
+    }
+    sealHead.rotation.x = -0.15 - 0.45 * lift + (still ? 0 : 0.05 * Math.sin(s * 0.9));
+    sealHead.rotation.y = still ? 0 : 0.35 * Math.sin(s * 0.33) * (1 - lift);
+    hind.rotation.x = -0.6 * lift;
+    seal.scale.set(1, 1 + 0.025 * Math.sin(s * 1.6 + 1), 1);
+
+    // puffin: bobs, turns its head in little jerks, flaps its wings every so often
+    pHead.rotation.y = still ? 0 : 0.5 * Math.sign(Math.sin(s * 0.45)) * Math.min(1, Math.abs(Math.sin(s * 0.45)) * 4);
+    pHead.rotation.x = still ? 0 : 0.06 * Math.sin(s * 2.3);
+    if (!still) { nextFlap -= dt; if (nextFlap <= 0 && flapT < 0) { flapT = 0; nextFlap = 6 + Math.random() * 6; } }
+    let flap = 0, hop = 0;
+    if (flapT >= 0) {
+      flapT += dt / 1.1;
+      flap = Math.abs(Math.sin(flapT * Math.PI * 4)) * Math.sin(Math.PI * Math.min(1, flapT));
+      hop = 0.08 * Math.max(0, Math.sin(Math.PI * Math.min(1, flapT * 2)));
+      if (flapT >= 1) { flapT = -1; flap = 0; hop = 0; }
+    }
+    wings.forEach((w, i) => (w.rotation.z = (i ? -1 : 1) * -1.1 * flap));
+    puffin.position.y = hop;
+
+    // snow drifting down through the scene
+    for (const f of flakes) {
+      const u = f.userData as { x: number; y: number; z: number; sp: number; ph: number };
+      if (!still) { u.y -= u.sp * dt; if (u.y < -0.7) u.y = 3.2; }
+      f.position.set(u.x + 0.15 * Math.sin(s * 0.7 + u.ph), u.y, u.z);
+    }
 
     // reading: turn a page every so often
     if (!still) { nextRead -= dt; if (nextRead <= 0 && flipT < 0 && !near) { flipT = 0; nextRead = 6 + Math.random() * 6; } }
@@ -356,7 +499,11 @@ function create(): Mascot | null {
       if (flipT >= 1) { flipT = -1; flipper.visible = false; }
     }
 
+    const r0 = performance.now();
     renderer.render(scene, camera);
+    // WebGL returns before the GPU (or software rasteriser) has drawn anything, so time a full finish() on
+    // the first frames and then every 20th one to learn what a frame really costs.
+    if (++frames < 4 || frames % 20 === 0) { gl.finish(); cost = cost * 0.5 + (performance.now() - r0) * 0.5; }
     raf = requestAnimationFrame(frame);
   }
   function start() { if (!raf) raf = requestAnimationFrame(frame); }

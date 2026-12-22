@@ -27,13 +27,27 @@ export interface LibEntry {
   tags?: string[];              // collections
   meta?: { title?: string; author?: string; subject?: string; keywords?: string };
   textIndexed?: string;         // hash whose text is in the global search index
+  syncId?: string;              // identity shared across devices (Drive sync / backups); defaults to id
+  updatedAt?: string;           // last local change to the synced fields
 }
+
+/** Hooks the sync engine listens to (set by sync.ts). */
+export const changeHooks = { lib: () => {}, doc: (_e: LibEntry) => {} };
+export const syncIdOf = (e: LibEntry) => e.syncId ?? e.id;
 
 export const listLibrary = async () =>
   (await idb.all<LibEntry>('library')).sort((a, b) => b.openedAt.localeCompare(a.openedAt));
 export const getEntry = (id: string) => idb.get<LibEntry>('library', id);
-export const putEntry = (e: LibEntry) => idb.set('library', e.id, e);
-export const removeEntry = (id: string) => idb.del('library', id);
+/** Save an entry. `quiet` is for writes that come from sync/import and must not count as a local change. */
+export const putEntry = async (e: LibEntry, quiet = false) => {
+  if (!quiet) e.updatedAt = now();
+  await idb.set('library', e.id, e);
+  if (!quiet) changeHooks.lib();
+};
+export const removeEntry = async (id: string, quiet = false) => {
+  await idb.del('library', id);
+  if (!quiet) changeHooks.lib();
+};
 
 export type OpenNotice = 'new' | 'same' | 'moved' | 'changed';
 
@@ -131,6 +145,17 @@ export function sidecarJson(e: LibEntry, d: DocData): string {
     importedRefs: d.importedRefs ?? undefined,
   };
   return JSON.stringify(s, null, 2);
+}
+
+/** Write merged annotations/notes (from sync or a backup) to every place the document's data is kept. */
+export async function writeDocData(e: LibEntry, d: DocData) {
+  const json = sidecarJson(e, d);
+  const fb = await getFolderBackend();
+  const bb = await getBrowserBackend();
+  for (const b of fb ? [fb, bb] : [bb]) {
+    await b.write(`${e.folder}/annotations.json`, json);
+    if (b === fb) await b.write(`${e.folder}/notes.md`, d.notes);
+  }
 }
 
 /** The backend that receives the working copy: work folder if connected, else browser storage. */

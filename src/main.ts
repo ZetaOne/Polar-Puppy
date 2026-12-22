@@ -13,7 +13,7 @@ import {
 } from './model';
 import {
   DocData, LibEntry, OpenNotice, emptyDocData, getEntry, listLibrary, listVersions, loadDocData, primaryBackend, putEntry,
-  readStoredOriginal, readVersion, removeEntry, resolveEntry, sidecarJson,
+  readStoredOriginal, readVersion, removeEntry, resolveEntry, sidecarJson, changeHooks, syncIdOf,
 } from './library';
 import { chooseFolder, folderState, forgetFolder, getBrowserBackend, getFolderBackend, getFolderHandle, reconnectFolder, supportsFileHandles, supportsFolders, type Backend } from './storage';
 import { Viewer, type Tool, type TextSel, type ViewerHost, type CreateSpec, type Layout, type Geo } from './viewer';
@@ -27,6 +27,8 @@ import { ReadAloud, ttsSupported } from './readaloud';
 import { indexDocument, searchAll, dropIndex } from './globalsearch';
 import { signatureDialog, stampDialog as stampPicker, pickPicture, type PlacedImage } from './signature';
 import * as T from './toolsui';
+import * as Sync from './sync';
+import { syncCard, syncSettings, syncIndicator, backupDialog, importBackupFlow } from './syncui';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -189,7 +191,20 @@ async function openEntry(entry: LibEntry, target?: Target) {
     finally { loading(); }
     return;
   }
-  toast(`Can't find “${entry.name}” where it used to be. Please locate it.`, 'warn', 6000);
+  if (Sync.config().enabled) {
+    const loading = showLoading(`Downloading ${entry.name} from Google Drive…`);
+    let blob: Blob | null = null;
+    try { blob = await Sync.fetchPdf(entry); } catch (e) { console.warn('fetch pdf', e); }
+    if (blob) {
+      try { await openDocument(entry, await blob.arrayBuffer(), 'same', target); }
+      catch (e) { toast(`Could not open: ${(e as Error).message}`, 'error'); }
+      finally { loading(); }
+      return;
+    }
+    loading();
+  }
+  toast(entry.handle ? `Can't find “${entry.name}” where it used to be. Please locate it.`
+    : `“${entry.name}” is in your synced library, but its PDF isn't on this device yet. Choose the file — your notes and highlights will be waiting.`, 'warn', 7000);
   pickFile(entry.id);
 }
 
@@ -285,7 +300,7 @@ async function makeThumb(s: Session) {
   const p = s.doc.pages[0];
   const blob = await engine.renderPage(s.doc, p, { scaleFactor: 180 / p.size.width, dpr: 1, imageType: 'image/jpeg', imageQuality: 0.8 }).toPromise();
   s.entry.thumb = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(blob); });
-  await putEntry(s.entry);
+  await putEntry(s.entry, true);
 }
 
 async function closeTab(s: Session, render = true) {
@@ -513,6 +528,7 @@ async function saveSidecars(s: Session) {
     await writeClips(s, primary).catch((e) => console.warn('clips', e));
     await primary.write(`${dir}/summary.md`, buildMarkdown(s.entry.name, s.notes, s.anns, settings.colors, { bookmarks: s.bookmarks, clipPath: (a) => (a.type === 'box' ? `clips/${a.id}.png` : null) }));
     lastSavedWhere = primary.kind;
+    changeHooks.doc(s.entry);
     if (S === s && !s.dirty) setSaveStatus(s.pdfDirty && settings.autosavePdf ? 'saving' : 'saved');
   } catch (e) {
     console.error(e);
@@ -837,7 +853,7 @@ function citation(s: Session, page: number, quote?: string) {
   const by = s.entry.meta?.author ? `${s.entry.meta.author}, ` : '';
   return `${quote ? `“${quote}” — ` : ''}${by}${title}, p. ${page + 1}`;
 }
-const deepLink = (s: Session, page: number, annId?: string) => `${location.origin}${location.pathname}#doc=${s.entry.id}&p=${page + 1}${annId ? `&a=${annId}` : ''}`;
+const deepLink = (s: Session, page: number, annId?: string) => `${location.origin}${location.pathname}#doc=${syncIdOf(s.entry)}&p=${page + 1}${annId ? `&a=${annId}` : ''}`;
 const copy = (text: string, msg = 'Copied') => navigator.clipboard.writeText(text).then(() => toast(msg, 'ok', 1500), () => toast('Clipboard not available', 'warn'));
 
 function showSelectionToolbar(sel: TextSel[], at: { x: number; y: number }) {
@@ -1297,7 +1313,7 @@ function activate(s: Session, fromUser = true) {
     const v = s.savedView ?? s.viewer.viewState();
     requestAnimationFrame(() => { s.viewer.setZoom(s.viewer.zoom); s.viewer.restore(v.page, v.offset); });
   }
-  history.replaceState(null, '', `#doc=${s.entry.id}`);
+  history.replaceState(null, '', `#doc=${syncIdOf(s.entry)}`);
   document.title = `${s.entry.name} · Polar Puppy`;
   renderTabs(); renderTopbar(); renderSidebar(); renderNotes(); applyTool(); updateHistoryButtons();
   checkFolderBanner();
@@ -1415,6 +1431,7 @@ async function renderHome() {
     openDocs,
     h('section', { class: 'gsearch' }, h('div', { class: 'row' }, icon('search'), gq, h('label', { class: 'opt', title: 'Regular expression' }, gRegex, '.*')), gResults),
     folderCard,
+    syncCard(),
     h('section', { class: 'recent' },
       h('div', { class: 'recent-head' }, h('h2', null, 'Library'), lib.length > 4 ? filter : null),
       tagRow, grid),
@@ -1570,6 +1587,7 @@ function renderTopbar() {
       btn('organise', 'Organise pages: reorder, rotate, delete, merge, split (O)', () => organiseCurrent()),
       btn('save', `Save annotated PDF to working folder (${modKey}+S)`, () => savePdf(s, true)),
       btn('notes', 'Notes panel (])', toggleNotes, { class: settings.notesPanel ? 'on' : '' }),
+      syncIndicator(),
       btn('settings', 'More', (e) => showMoreMenu(e.currentTarget as HTMLElement))),
   );
   setSaveStatus(saveStatus);
@@ -2046,6 +2064,7 @@ async function showSettings() {
           fh ? h('button', { class: 'ghost', onclick: async () => { await forgetFolder(); toast('Folder forgotten (files on disk are untouched).', 'info'); dlg.close(); if (view === 'home') renderHome(); } }, 'Stop using folder') : null),
         h('p', { class: 'muted small' }, 'Sync: put the working folder inside Dropbox, OneDrive, Google Drive or iCloud Drive and your notes follow you to other computers.')));
   const dlg = modal('Settings', h('div', { class: 'settings' },
+    h('h3', null, 'Sync & backup'), syncSettings(),
     h('h3', null, 'Working folder'), folderBox,
     h('h3', null, 'Appearance'),
     h('label', { class: 'field' }, h('span', null, 'Theme'), theme),
@@ -2128,6 +2147,10 @@ function commands(): Command[] {
     { id: 'app.nextTab', group: 'App', label: 'Next tab', when: () => sessions.length > 1, run: () => cycleTab(1) },
     { id: 'app.prevTab', group: 'App', label: 'Previous tab', when: () => sessions.length > 1, run: () => cycleTab(-1) },
     { id: 'app.settings', group: 'App', label: 'Settings', run: showSettings },
+    { id: 'sync.now', group: 'Sync', label: 'Sync now (Google Drive)', when: () => Sync.config().enabled, run: () => Sync.syncNow() },
+    { id: 'sync.settings', group: 'Sync', label: 'Sign in with Google / sync settings', run: showSettings },
+    { id: 'sync.backup', group: 'Sync', label: 'Back up library to a file', run: backupDialog },
+    { id: 'sync.restore', group: 'Sync', label: 'Restore library from a backup file', run: importBackupFlow },
     { id: 'app.help', group: 'App', label: 'Keyboard shortcuts', key: '?', run: showHelp },
   ];
 }
@@ -2272,6 +2295,67 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register(`${BASE}sw.js`).catch((e) => console.warn('service worker', e)));
 }
 
+// ======================= Sync (Google Drive) & backups =======================
+
+/** Find a library entry by local id, or by the id shared across synced devices (deep links). */
+async function findEntry(id: string): Promise<LibEntry | undefined> {
+  return (await getEntry(id)) ?? (await listLibrary()).find((e) => syncIdOf(e) === id);
+}
+
+const syncHost: Sync.SyncHost = {
+  openDoc(id) {
+    const s = sessions.find((x) => x.entry.id === id);
+    return s ? docData(s) : null;
+  },
+  applyOpen(id, d) {
+    const s = sessions.find((x) => x.entry.id === id);
+    if (!s) return;
+    s.anns = d.annotations; s.bookmarks = d.bookmarks; s.forms = d.forms; s.importedRefs = d.importedRefs; s.updatedAt = d.updatedAt;
+    const ta = s === S ? document.querySelector<HTMLTextAreaElement>('.notes-text') : null;
+    const typing = !!ta && document.activeElement === ta && ta.value !== s.notes;
+    if (!typing) s.notes = d.notes; // don't yank text out from under the cursor; it syncs on the next round
+    if (s.selected && !s.anns.some((a) => a.id === s.selected)) s.selected = null;
+    redraw(s); s.viewer.refreshForms(); s.split?.refreshForms();
+    if (s === S) { renderSidebarBody(); if (!typing) renderNotes(); updateUndoButtons(); }
+    s.dirty = true; s.saveSoon();
+  },
+  libraryChanged: debounce(() => {
+    if (view !== 'home') return;
+    const a = document.activeElement;
+    if (a instanceof HTMLInputElement && homeEl.contains(a) && a.value) return; // mid-search: refresh later
+    renderHome();
+  }, 400),
+  async localPdf(e) {
+    const s = sessions.find((x) => x.entry.id === e.id);
+    if (s) return new Blob([s.bytes], { type: 'application/pdf' });
+    const stored = await readStoredOriginal(e);
+    if (stored) return stored;
+    if (e.handle && (await e.handle.queryPermission?.({ mode: 'read' })) === 'granted') return e.handle.getFile();
+    return null;
+  },
+  async exportExtras() {
+    const { colors, keys, author, layout, tint, tintColor, theme, importAnnots, ttsRate } = settings;
+    return {
+      settings: { colors, keys, author, layout, tint, tintColor, theme, importAnnots, ttsRate },
+      signatures: (await idb.get<string[]>('kv', 'signatures')) ?? [],
+      stamps: (await idb.get<string[]>('kv', 'stamps')) ?? [],
+    };
+  },
+  async importExtras(b) {
+    const s = (b.settings ?? {}) as Partial<Settings>;
+    if (s.colors?.length) settings.colors = s.colors;
+    if (s.keys) settings.keys = { ...s.keys, ...settings.keys };
+    if (s.author && !settings.author) settings.author = s.author;
+    saveSettings(); refreshChrome();
+    for (const k of ['signatures', 'stamps'] as const) {
+      const incoming = Array.isArray(b[k]) ? (b[k] as string[]) : [];
+      if (!incoming.length) continue;
+      const mine = (await idb.get<string[]>('kv', k)) ?? [];
+      await idb.set('kv', k, [...new Set([...mine, ...incoming])].slice(0, 12));
+    }
+  },
+};
+
 // ======================= Boot =======================
 
 // Deep links pasted into an already-open app (#doc=<id>&p=<page>&a=<annotation>).
@@ -2280,7 +2364,7 @@ addEventListener('hashchange', async () => {
   const id = params.get('doc');
   if (!id) return;
   const target: Target = { page: params.get('p') ? Number(params.get('p')) - 1 : undefined, annId: params.get('a') ?? undefined };
-  const e = await getEntry(id);
+  const e = await findEntry(id);
   if (e) openEntry(e, target); else toast('That link points to a PDF that is not in this browser’s library.', 'warn', 6000);
 });
 
@@ -2289,9 +2373,10 @@ addEventListener('hashchange', async () => {
   const id = params.get('doc');
   const target: Target = { page: params.get('p') ? Number(params.get('p')) - 1 : undefined, annId: params.get('a') ?? undefined };
   const t = target.page != null || target.annId ? target : undefined;
+  await Sync.initSync(syncHost);
   await renderHome();
   if (id) {
-    const e = await getEntry(id);
+    const e = await findEntry(id);
     if (!e) { if (t) toast('That link points to a PDF that is not in this browser’s library.', 'warn', 6000); return; }
     // Reopen after a refresh if the browser still grants access without a prompt.
     if (e.handle && (await e.handle.queryPermission?.({ mode: 'read' })) === 'granted') { openEntry(e, t); return; }

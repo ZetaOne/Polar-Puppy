@@ -7,7 +7,8 @@ import {
   NotebookPen, Link, Files, Combine, Scissors, RotateCcw, RotateCw, CopyPlus, FilePlus, FileStack, FileOutput, CheckCheck,
   Circle, Minus, MoveUpRight, Pentagon, Type, ImagePlus, Signature, Stamp, TextCursorInput, EyeOff, ScanSearch, Bookmark, BookmarkPlus,
   Command, Columns2, Presentation, Volume2, Pause, Play, Square, Shapes, Plus, Crop, Hash, Info, History, ScanText, GitCompare, Images,
-  Lock, Sheet, Quote, Share2, Tag, ArrowRight, BookOpen, Clock, Palette, Layers, type IconNode,
+  Lock, Sheet, Quote, Share2, Tag, ArrowRight, BookOpen, Clock, Palette, Layers,
+  Cloud, CloudOff, CloudUpload, CloudDownload, RefreshCw, LogOut, DatabaseBackup, ArchiveRestore, CloudCheck, CloudAlert, type IconNode,
 } from 'lucide';
 
 const ICONS: Record<string, IconNode> = {
@@ -25,6 +26,8 @@ const ICONS: Record<string, IconNode> = {
   present: Presentation, speak: Volume2, pause: Pause, play: Play, stop: Square, shapes: Shapes, plus: Plus, crop: Crop, numbers: Hash,
   info: Info, history: History, ocr: ScanText, compare: GitCompare, images: Images, lock: Lock, csv: Sheet, quote: Quote, share: Share2,
   tag: Tag, forward: ArrowRight, book: BookOpen, clock: Clock, palette: Palette, layers: Layers,
+  cloud: Cloud, cloudOff: CloudOff, cloudUp: CloudUpload, cloudDown: CloudDownload, sync: RefreshCw, logout: LogOut,
+  backup: DatabaseBackup, restore: ArchiveRestore, cloudOk: CloudCheck, cloudAlert: CloudAlert,
 };
 
 export function icon(name: keyof typeof ICONS | string, size = 18): SVGElement {
@@ -67,6 +70,7 @@ export function toast(msg: string, kind: 'info' | 'ok' | 'warn' | 'error' = 'inf
   const t = h('div', { class: `toast toast-${kind}` }, msg);
   toastHost.append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+  return t;
 }
 
 // ---- Floating popover (one at a time) ----

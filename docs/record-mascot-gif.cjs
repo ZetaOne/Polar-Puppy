@@ -7,7 +7,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 (async () => {
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], userDataDir: S + '/profile-bear-' + Date.now() });
   const p = await b.newPage(); await p.setViewport({ width: 1000, height: 380 });
-  await p.goto(process.argv[2] || 'http://localhost:4173/', { waitUntil: 'networkidle0' });
+  await p.goto((process.argv[2] || 'http://localhost:4173/') + '?mascot-full', { waitUntil: 'load' });
   await p.waitForSelector('.mascot canvas'); await sleep(1500);
   const bb = await (await p.$('.mascot')).boundingBox();
   const cdp = await p.target().createCDPSession();

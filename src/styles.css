@@ -554,3 +554,29 @@ table.keys.edit td:first-child { width: auto; }
 .split-preview .error { color: #d62839; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 900px) { .org-btn span { display: none; } .org-btn { min-width: 36px; } }
+
+/* ---------- Sync & backup ---------- */
+.sync-card { margin-top: -14px; }
+.sync-card > .icon { color: var(--muted); }
+.sync-card.ok > .icon { color: #2f9e5a; }
+.sync-card.warn > .icon { color: #d9822b; }
+.sync-card button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sync-line.syncing { color: var(--text); }
+.sync-line.error, .sync-line.needs-auth { color: #c2410c; }
+.google-btn { display: inline-flex; align-items: center; gap: 8px; background: #fff !important; color: #1f1f1f !important; border: 1px solid #c7c9cc !important; font-weight: 600; }
+.google-btn:hover { background: #f4f6f8 !important; }
+:root[data-theme="dark"] .google-btn { background: #131314 !important; color: #e3e3e3 !important; border-color: #8e918f !important; }
+button.spinning .icon { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.set-sync .acct { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.set-sync .acct img { width: 36px; height: 36px; border-radius: 50%; }
+.set-sync .acct button { display: inline-flex; align-items: center; gap: 6px; }
+.set-sync .row button { display: inline-flex; align-items: center; gap: 6px; }
+.set-sync h4 { margin: 16px 0 4px; font-size: 13px; }
+.set-sync button.danger { color: #c92a2a; }
+.setup ol { padding-left: 20px; line-height: 1.55; }
+.setup ol li { margin: 4px 0; }
+.setup code { font-size: 12px; background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
+.sync-ind.idle .icon { color: #2f9e5a; }
+.sync-ind.syncing .icon { animation: spin 1s linear infinite; }
+.sync-ind.needs-auth .icon, .sync-ind.error .icon, .sync-ind.offline .icon { color: #d9822b; }
