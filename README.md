@@ -34,12 +34,18 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - **It's a real editor, not just a viewer.** You can fill forms, sign, stamp, edit text, truly redact, organise pages, merge, split, crop, number pages, compress, password-protect, OCR scans, and compare versions.
 - **It's private and offline.** It is a static web page with no server. A service worker lets it run offline once it has loaded.
 
-<img src="docs/gifs/mascot.gif" width="200" align="right" alt="The 3-D Polar Puppy mascot turning, hopping and following the pointer">
+<img src="docs/gifs/mascot.gif" width="240" align="right" alt="The 3-D Polar Puppy mascot: a polar bear cub with glasses reading on an ice floe, turning and looking up">
 
-**Meet the puppy.** The logo on the home screen is a little 3-D polar bear cub, drawn live in WebGL (three.js). It floats and sways on its own, and its eyes follow your pointer. It blinks, and now and then it turns a page of its book.
-- **Drag** it to spin it round (it keeps turning a little after you let go). From the back you can see its tail and the "PP" on the book's cover.
-- **Click** it, or press Enter, to make it hop and turn a page.
-- **Double-click** to reset its pose.
+**Meet the puppy.** The home screen shows a 3-D polar bear cub, drawn live in WebGL with three.js. It lies on an ice floe, reading a book through its round glasses. Like a real polar bear it has:
+- a long muzzle with a black nose and lips
+- small round ears
+- a long neck and body
+- big paws with black claws and pads
+
+The floe rocks gently on the water. The cub breathes, blinks and turns its pages, and it **looks up at you** when your pointer comes near.
+- **Drag** to spin it round (it keeps turning a little after you let go).
+- **Click** it, or press Enter, to say hello: it perks up, wiggles its ears and turns a page.
+- **Double-click** resets the view.
 - With *reduce motion* switched on it holds still, but you can still turn it.
 - three.js loads only on the home screen, so the reader stays light. Where WebGL is not available, the flat logo is shown instead.
 

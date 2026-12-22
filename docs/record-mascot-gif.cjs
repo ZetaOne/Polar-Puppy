@@ -21,7 +21,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await p.mouse.move(700, 330, { steps: 25 }); await sleep(600);
   await p.mouse.move(cx, cy, { steps: 20 }); await sleep(300);
   // drag a full turn with momentum
-  await p.mouse.down(); for (let i = 0; i < 14; i++) await p.mouse.move(cx + i * 14, cy + (i < 7 ? -i * 3 : (i - 14) * -3) * -1 * 0); await p.mouse.up();
+  await p.mouse.down(); for (let i = 0; i < 30; i++) { await p.mouse.move(cx - 60 + i * 9, cy); await sleep(30); } await p.mouse.up();
   await sleep(1800);
   // click: hop + page flip
   await p.mouse.click(cx, cy); await sleep(1300);
@@ -32,9 +32,9 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await cdp.send('Page.stopScreencast');
   const list = frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.02, ((frames[i + 1]?.ts ?? f.ts + 1) - f.ts)).toFixed(3)}`).join('\n') + `\nfile '${frames.at(-1).file}'\n`;
   fs.writeFileSync(dir + '/list.txt', list);
-  const pad = 30, x = Math.max(0, Math.round(bb.x - pad)), y = Math.max(0, Math.round(bb.y - pad)), w = Math.round(bb.width + 2 * pad), h = Math.round(bb.height + 2 * pad);
+  const pad = 4, x = Math.max(0, Math.round(bb.x - pad)), y = Math.max(0, Math.round(bb.y - pad)), w = Math.round(bb.width + 2 * pad), h = Math.round(bb.height + 2 * pad);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', dir + '/list.txt', '-vf',
-    `crop=${w}:${h}:${x}:${y},fps=15,scale=280:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, '-loop', '0', S + '/gifs/mascot.gif']);
+    `crop=${w}:${h}:${x}:${y},fps=15,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, '-loop', '0', S + '/gifs/mascot.gif']);
   console.log(frames.length, 'frames', (fs.statSync(S + '/gifs/mascot.gif').size / 1024).toFixed(0), 'KB');
   await b.close();
 })();
