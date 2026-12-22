@@ -85,7 +85,7 @@ export function popover(content: HTMLElement, anchor: { x: number; y: number }, 
   const el = h('div', { class: `popover ${cls}` }, content);
   document.body.append(el);
   const r = el.getBoundingClientRect();
-  const x = Math.min(Math.max(8, anchor.x - r.width / 2), innerWidth - r.width - 8);
+  const x = Math.max(8, Math.min(anchor.x - r.width / 2, innerWidth - r.width - 8)); // never off the left edge on phones
   let y = anchor.y + 10;
   if (y + r.height > innerHeight - 8) y = Math.max(8, anchor.y - r.height - 14);
   el.style.left = `${x}px`; el.style.top = `${y}px`;

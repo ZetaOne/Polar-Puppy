@@ -636,6 +636,13 @@ export class Viewer {
       const target = link?.target ?? null;
       if (target !== hoverLink) { hoverLink = target; this.host.onLinkHover(target, { x: e.clientX, y: e.clientY }); }
     });
+    // Touch: a long-press that starts a text selection (or a scroll) ends in pointercancel, not pointerup.
+    // Without this the viewer would think the finger is still down and never offer the highlight bar.
+    p.textLayer.addEventListener('pointercancel', () => {
+      this.pointerDown = false; down = null;
+      if (drag) { drag.ghost?.remove(); drag.g?.removeAttribute('transform'); drag = null; }
+      this.onSelectionChange();
+    });
     p.textLayer.addEventListener('pointerleave', () => { if (hoverLink) { hoverLink = null; this.host.onLinkHover(null, { x: 0, y: 0 }); } });
     p.textLayer.addEventListener('pointerup', (e) => {
       this.pointerDown = false;

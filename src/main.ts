@@ -60,6 +60,10 @@ const DEFAULTS: Settings = {
   ttsRate: 1, ttsVoice: '',
 };
 let settings: Settings = { ...DEFAULTS, ...((await idb.get<Partial<Settings>>('kv', 'settings')) ?? {}) };
+// Phones and narrow windows: the sidebar and notes panel float over the page, so start with them closed
+// and keep at most one open.
+const narrow = matchMedia('(max-width: 900px)');
+if (narrow.matches) { settings.sidebar = false; settings.notesPanel = false; }
 if (settings.nightPages) { settings.tint = 'night'; delete settings.nightPages; }
 const saveSettings = debounce(() => idb.set('kv', 'settings', settings), 300);
 
@@ -1326,7 +1330,9 @@ function goHome() {
   renderHome();
 }
 
+let homeSeq = 0;
 async function renderHome() {
+  const seq = ++homeSeq;
   view = 'home';
   readerEl.classList.add('hidden');
   homeEl.classList.remove('hidden');
@@ -1335,6 +1341,18 @@ async function renderHome() {
   const lib = await listLibrary();
   const fstate = await folderState();
   const fh = await getFolderHandle();
+  if (seq !== homeSeq || view !== 'home') return; // a newer render (or the reader) took over meanwhile
+  // Re-renders (library changes, sync, theme) must not wipe what the user is typing.
+  const keep = (sel: string) => {
+    const el = homeEl.querySelector<HTMLInputElement>(sel);
+    return el ? { value: el.value, focus: document.activeElement === el, start: el.selectionStart, end: el.selectionEnd } : null;
+  };
+  const keptSearch = keep('.global-search'), keptFilter = keep('.lib-filter');
+  const restore = (el: HTMLInputElement, k: ReturnType<typeof keep>) => {
+    if (!k) return;
+    el.value = k.value;
+    if (k.focus) { el.focus({ preventScroll: true }); try { el.setSelectionRange(k.start, k.end); } catch { /* type=search */ } }
+  };
   clear(homeEl);
 
   const allTags = [...new Set(lib.flatMap((e) => e.tags ?? []))].sort();
@@ -1358,6 +1376,7 @@ async function renderHome() {
     for (const e of items) grid.append(libCard(e, () => { lib.splice(lib.indexOf(e), 1); draw(); }, () => { allTags.splice(0, allTags.length, ...new Set(lib.flatMap((x) => x.tags ?? []))); allTags.sort(); drawTags(); draw(); }));
   };
   filter.addEventListener('input', draw);
+  restore(filter, keptFilter);
   drawTags(); draw();
 
   // Global search
@@ -1386,6 +1405,7 @@ async function renderHome() {
   }, 250);
   gq.addEventListener('input', runGlobal);
   gRegex.addEventListener('change', runGlobal);
+  if (keptSearch?.value) setTimeout(() => { restore(gq, keptSearch); runGlobal(); }, 0);
 
   let folderCard: HTMLElement;
   if (!supportsFolders) {
@@ -1436,6 +1456,7 @@ async function renderHome() {
       h('div', { class: 'recent-head' }, h('h2', null, 'Library'), lib.length > 4 ? filter : null),
       tagRow, grid),
     h('footer', { class: 'home-foot' }, 'Polar Puppy · open source · works offline once loaded · ', h('a', { href: 'https://github.com/embedpdf/embed-pdf-viewer', target: '_blank', rel: 'noopener' }, 'PDFium engine by EmbedPDF'))));
+  homeEl.dataset.rendered = String(seq); // lets tests (and anything else) know the fresh home screen is in place
 }
 
 function libCard(e: LibEntry, onRemoved: () => void, onTagsChanged: () => void) {
@@ -1484,7 +1505,13 @@ function buildReader() {
   notesEl = h('aside', { class: 'notes-panel' });
   mainEl = h('main', { class: 'main' });
   bannerEl = h('div', { class: 'banner hidden' });
-  readerEl.append(tabsEl, topbarEl, h('div', { class: 'body' }, sidebarEl, h('div', { class: 'center' }, bannerEl, mainEl), notesEl));
+  const center = h('div', { class: 'center' }, bannerEl, mainEl);
+  readerEl.append(tabsEl, topbarEl, h('div', { class: 'body' }, sidebarEl, center, notesEl));
+  center.addEventListener('pointerdown', closeOverlayPanels);
+  // picking a page, heading, hit or note in the floating sidebar takes you there and gets out of the way
+  sidebarEl.addEventListener('click', (e) => {
+    if (narrow.matches && (e.target as HTMLElement).closest('.thumb, .ol-row, .bm-row, .hit-item, .ann-item')) setTimeout(closeOverlayPanels, 120);
+  });
 }
 
 function renderTabs() {
@@ -1520,8 +1547,8 @@ function refreshChrome() { if (S && view === 'reader') { renderTopbar(); applyTo
 
 const SHAPES: [Tool, string][] = [['box', 'Rectangle (B)'], ['ellipse', 'Ellipse'], ['line', 'Line (L)'], ['arrow', 'Arrow (A)'], ['polygon', 'Polygon — click points, double-click or Enter to finish']];
 
-function toolBtn(t: Tool, iconName: string, title: string) {
-  return btn(iconName, title, () => setTool(tool === t && t !== 'select' ? 'select' : t), { class: `tool ${tool === t ? 'active' : ''}`, dataset: { tool: t } });
+function toolBtn(t: Tool, iconName: string, title: string, extra = '') {
+  return btn(iconName, title, () => setTool(tool === t && t !== 'select' ? 'select' : t), { class: `tool ${tool === t ? 'active' : ''} ${extra}`, dataset: { tool: t } });
 }
 
 function dropdown(anchor: HTMLElement, items: (HTMLElement | null)[]) {
@@ -1577,15 +1604,15 @@ function renderTopbar() {
     h('div', { class: 'tb-group' },
       h('div', { class: 'pager' }, pageInput, h('span', { class: 'of' }, `/ ${s.doc.pageCount}`)),
       h('span', { class: 'sep' }),
-      btn('zoomOut', 'Zoom out (-)', () => s.viewer.zoomBy(1 / 1.15)),
+      btn('zoomOut', 'Zoom out (-)', () => s.viewer.zoomBy(1 / 1.15), { class: 'wide-only' }),
       h('button', { class: 'zoom-label', title: 'Fit width (0) — click to toggle fit page', type: 'button', onclick: () => s.viewer.setZoom(s.viewer.zoom === 'width' ? 'page' : 'width') }, `${Math.round(s.viewer.scale * 100)}%`),
-      btn('zoomIn', 'Zoom in (+)', () => s.viewer.zoomBy(1.15)),
-      toolBtn('zoom', 'zoom', 'Zoom tool: drag a box to zoom into it; click to zoom in, Alt+click to zoom out (Z)'),
-      h('span', { class: 'sep' }),
+      btn('zoomIn', 'Zoom in (+)', () => s.viewer.zoomBy(1.15), { class: 'wide-only' }),
+      toolBtn('zoom', 'zoom', 'Zoom tool: drag a box to zoom into it; click to zoom in, Alt+click to zoom out (Z)', 'wide-only'),
+      h('span', { class: 'sep wide-only' }),
       btn('search', `Search (${modKey}+F)`, () => openSearch()),
-      btn('bookmarkAdd', `Bookmark this spot (${modKey}+B)`, addBookmark),
-      btn('organise', 'Organise pages: reorder, rotate, delete, merge, split (O)', () => organiseCurrent()),
-      btn('save', `Save annotated PDF to working folder (${modKey}+S)`, () => savePdf(s, true)),
+      btn('bookmarkAdd', `Bookmark this spot (${modKey}+B)`, addBookmark, { class: 'wide-only' }),
+      btn('organise', 'Organise pages: reorder, rotate, delete, merge, split (O)', () => organiseCurrent(), { class: 'wide-only' }),
+      btn('save', `Save annotated PDF to working folder (${modKey}+S)`, () => savePdf(s, true), { class: 'wide-only' }),
       btn('notes', 'Notes panel (])', toggleNotes, { class: settings.notesPanel ? 'on' : '' }),
       syncIndicator(),
       btn('settings', 'More', (e) => showMoreMenu(e.currentTarget as HTMLElement))),
@@ -1625,6 +1652,7 @@ function showMoreMenu(anchor: HTMLElement) {
   const s = S; if (!s) return;
   const sub = (label: string) => h('div', { class: 'menu-label' }, label);
   dropdown(anchor, [
+    ...(narrow.matches ? [menuItem('bookmarkAdd', 'Bookmark this spot', addBookmark), h('hr')] : []),
     sub('Export'),
     menuItem('pdf', 'Download annotated PDF', () => downloadPdf('annotated')),
     menuItem('layers', 'Download flattened PDF (annotations burned in)', () => downloadPdf('flattened')),
@@ -1665,8 +1693,23 @@ function showMoreMenu(anchor: HTMLElement) {
   ]);
 }
 
-function toggleSidebar() { settings.sidebar = !settings.sidebar; saveSettings(); renderSidebar(); renderTopbar(); }
-function toggleNotes() { settings.notesPanel = !settings.notesPanel; saveSettings(); renderNotes(); renderTopbar(); }
+function toggleSidebar() {
+  settings.sidebar = !settings.sidebar;
+  if (settings.sidebar && narrow.matches && settings.notesPanel) { settings.notesPanel = false; renderNotes(); }
+  saveSettings(); renderSidebar(); renderTopbar();
+}
+function toggleNotes() {
+  settings.notesPanel = !settings.notesPanel;
+  if (settings.notesPanel && narrow.matches && settings.sidebar) { settings.sidebar = false; renderSidebar(); }
+  saveSettings(); renderNotes(); renderTopbar();
+}
+/** On narrow screens the panels cover the page: close them when the user goes back to reading. */
+function closeOverlayPanels() {
+  if (!narrow.matches || (!settings.sidebar && !settings.notesPanel)) return;
+  if (settings.sidebar) { settings.sidebar = false; renderSidebar(); }
+  if (settings.notesPanel) { settings.notesPanel = false; renderNotes(); }
+  saveSettings(); renderTopbar();
+}
 
 // ======================= Sidebar =======================
 

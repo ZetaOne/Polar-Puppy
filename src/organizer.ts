@@ -6,6 +6,7 @@ import { Ann } from './model';
 import { OrgItem, OrgSource, Rot, assemble, itemSize, parseRanges, rangeLabel, remapAnnotations } from './pdfops';
 import { btn, clear, h, icon, modal, modKey, toast } from './ui';
 
+const coarse = matchMedia('(pointer: coarse)').matches;
 const SOURCE_COLORS = ['#74c0fc', '#f783ac', '#69db7c', '#ffa94d', '#b197fc', '#ffd43b', '#63e6be', '#e599f7'];
 
 export interface OrganizerHost {
@@ -73,6 +74,8 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
         h('div', { class: 'org-actions' },
           sel(tbtn('rotL', 'Rotate left', () => rotate(-90))),
           sel(tbtn('rotR', 'Rotate right', () => rotate(90))),
+          sel(tbtn('back', 'Move earlier', () => moveBy(-1), 'icon-only')),
+          sel(tbtn('forward', 'Move later', () => moveBy(1), 'icon-only')),
           sel(tbtn('dup', 'Duplicate', duplicate)),
           sel(tbtn('trash', 'Delete', remove, 'danger')),
           h('span', { class: 'sep' }),
@@ -90,7 +93,7 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
           h('button', { class: 'primary org-save', type: 'button', onclick: saveAll }, icon('save', 16), 'Save as new PDF'))),
       legend,
       grid,
-      h('footer', { class: 'org-help' },
+      coarse ? h('footer', { class: 'org-help' }, 'Tap pages to select or unselect them, then rotate, move, duplicate, delete or extract them with the buttons above.') : h('footer', { class: 'org-help' },
         'Click to select · Shift/', modKey, '-click for more · drag to reorder · drop PDF files here to merge · ',
         h('kbd', null, 'R'), ' rotate · ', h('kbd', null, 'Del'), ' delete · ', h('kbd', null, `${modKey}+A`), ' select all · ', h('kbd', null, 'Esc'), ' close'));
     document.body.append(root);
@@ -187,6 +190,10 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
       } else if (e.ctrlKey || e.metaKey) {
         selected.has(key) ? selected.delete(key) : selected.add(key);
         anchor = i;
+      } else if ((e as PointerEvent).pointerType === 'touch' || (coarse && (e as PointerEvent).pointerType !== 'mouse')) {
+        // touch screens have no Ctrl/Shift: each tap adds or removes a page
+        selected.has(key) ? selected.delete(key) : selected.add(key);
+        anchor = i;
       } else {
         const only = selected.size === 1 && selected.has(key);
         selected.clear();
@@ -215,6 +222,20 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
       items = items.filter((it) => !ks.has(it.key));
       ks.forEach((k) => selected.delete(k));
       render();
+    }
+
+    /** Move the selected pages one place earlier (-1) or later (+1): the touch-friendly way to reorder. */
+    function moveBy(d: -1 | 1) {
+      const ks = new Set(targets());
+      if (!ks.size) return;
+      const idx = items.map((x, i) => (ks.has(x.key) ? i : -1)).filter((i) => i >= 0);
+      if ((d < 0 && idx[0] === 0) || (d > 0 && idx[idx.length - 1] === items.length - 1)) return;
+      snapshot();
+      const next = [...items];
+      for (const i of d < 0 ? idx : [...idx].reverse()) [next[i], next[i + d]] = [next[i + d], next[i]];
+      items = next;
+      render();
+      grid.querySelector<HTMLElement>('.org-card.selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
     function duplicate() {
