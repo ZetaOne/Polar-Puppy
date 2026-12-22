@@ -18,9 +18,11 @@
     "lucide": "^1.94.0",
     "marked": "^18.4.2",
     "pdf-lib": "^1.17.1",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
+    "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
   }

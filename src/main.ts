@@ -1392,6 +1392,8 @@ async function renderHome() {
   const openDocs = sessions.length ? h('section', { class: 'open-docs' }, h('h2', null, 'Open'),
     h('div', { class: 'row wrap' }, ...sessions.map((s) => h('button', { class: 'open-doc', type: 'button', onclick: () => activate(s) }, icon('book', 16), s.entry.name)))) : null;
 
+  const heroLogo = h('img', { src: `${BASE}logo.svg`, alt: 'Polar Puppy logo: a polar bear cub reading with glasses', class: 'hero-logo' });
+  if (!matchMedia('(max-width: 520px)').matches) import('./mascot3d').then((m) => heroLogo.isConnected && m.mountMascot(heroLogo)).catch(() => {});
   homeEl.append(h('div', { class: 'home' },
     h('header', { class: 'home-top' },
       h('div', { class: 'brand' }, h('img', { src: `${BASE}logo.svg`, alt: '', class: 'brand-logo' }), h('span', null, 'Polar Puppy')),
@@ -1401,7 +1403,7 @@ async function renderHome() {
       btn(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 'Toggle light/dark (D)', toggleTheme),
       btn('settings', 'Settings', showSettings)),
     h('section', { class: 'hero' },
-      h('img', { src: `${BASE}logo.svg`, alt: 'Polar Puppy logo: a polar bear cub reading with glasses', class: 'hero-logo' }),
+      heroLogo,
       h('div', null,
         h('h1', null, 'Read, highlight and take notes on PDFs.'),
         h('p', { class: 'sub' }, 'Runs entirely in your browser with PDFium WebAssembly. Your files never leave this computer.'),
