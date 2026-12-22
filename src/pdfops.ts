@@ -4,6 +4,7 @@
 import type { PdfDocumentObject } from '@embedpdf/models';
 import type { Engine } from './engine';
 import { Ann, R, uid } from './model';
+import { paperPagePdf, type PaperId } from './paper';
 
 export type Rot = 0 | 90 | 180 | 270;
 
@@ -21,6 +22,7 @@ export interface OrgItem {
   page: number | null;  // source page index, null = blank page
   rot: Rot;             // extra clockwise rotation applied by the organiser
   w: number; h: number; // displayed size of the source page (points), before `rot`
+  paper?: PaperId;      // blank pages only: ruled, grid, dotted… paper (see paper.ts)
 }
 
 /** A minimal valid one-page blank PDF of the given size. */
@@ -60,9 +62,10 @@ export async function assemble(engine: Engine, sources: OrgSource[], items: OrgI
       const it = items[i];
       if (it.page == null) {
         const size = itemSize(it);
-        const k = `${size.w}x${size.h}`;
+        const k = `${size.w}x${size.h}x${it.paper ?? 'plain'}`;
         if (!blanks.has(k)) {
-          const b = await engine.openDocumentBuffer({ id: `blank-${uid()}`, content: makeBlankPdf(size.w, size.h) }).toPromise();
+          const content = it.paper && it.paper !== 'plain' ? paperPagePdf(it.paper, size.w, size.h) : makeBlankPdf(size.w, size.h);
+          const b = await engine.openDocumentBuffer({ id: `blank-${uid()}`, content }).toPromise();
           blanks.set(k, b); temp.push(b);
         }
         doc = blanks.get(k)!;

@@ -86,6 +86,10 @@ export class Viewer {
   private scrollRaf = 0;
   private ro: ResizeObserver;
   private penSeen = false;
+  private footer: HTMLElement | null = null;
+
+  /** An element shown after the last page (e.g. a notebook's “Add page” button). */
+  setFooter(el: HTMLElement | null) { this.footer?.remove(); this.footer = el; if (el) this.stack.append(el); }
 
   constructor(private engine: Engine, private doc: PdfDocumentObject, private host: ViewerHost) {
     this.root = h('div', { class: 'viewer', tabindex: '-1' });

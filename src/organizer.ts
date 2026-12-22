@@ -4,7 +4,9 @@
 import { engine } from './engine';
 import { Ann } from './model';
 import { OrgItem, OrgSource, Rot, assemble, itemSize, parseRanges, rangeLabel, remapAnnotations } from './pdfops';
-import { btn, clear, h, icon, modal, modKey, toast } from './ui';
+import { btn, clear, closePopover, h, icon, modal, modKey, popover, toast } from './ui';
+import { PAPERS, paperLabel, type PaperId } from './paper';
+import { paperThumb } from './notebookui';
 
 const coarse = matchMedia('(pointer: coarse)').matches;
 const SOURCE_COLORS = ['#74c0fc', '#f783ac', '#69db7c', '#ffa94d', '#b197fc', '#ffd43b', '#63e6be', '#e599f7'];
@@ -60,8 +62,8 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
     sizeSlider.addEventListener('change', () => render());
     root.style.setProperty('--thumb-w', `${thumbW}px`);
 
-    const tbtn = (ic: string, label: string, fn: () => void, cls = '') => {
-      const b = h('button', { class: `org-btn ${cls}`, type: 'button', title: label, onclick: () => fn() }, icon(ic, 17), h('span', null, label));
+    const tbtn = (ic: string, label: string, fn: (e?: Event) => void, cls = '') => {
+      const b = h('button', { class: `org-btn ${cls}`, type: 'button', title: label, onclick: (e: Event) => fn(e) }, icon(ic, 17), h('span', null, label));
       return b;
     };
     const selDependent: HTMLButtonElement[] = [];
@@ -77,9 +79,9 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
           sel(tbtn('back', 'Move earlier', () => moveBy(-1), 'icon-only')),
           sel(tbtn('forward', 'Move later', () => moveBy(1), 'icon-only')),
           sel(tbtn('dup', 'Duplicate', duplicate)),
-          sel(tbtn('trash', 'Delete', remove, 'danger')),
+          sel(tbtn('trash', 'Delete', () => remove(), 'danger')),
           h('span', { class: 'sep' }),
-          tbtn('blank', 'Blank page', insertBlank),
+          tbtn('blank', 'Blank or lined page', (e?: Event) => paperChooser(e)),
           tbtn('insertPdf', 'Insert PDF…', insertPdf),
           h('span', { class: 'sep' }),
           sel(tbtn('extract', 'Extract selected', extract)),
@@ -145,7 +147,7 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
           style: multi && it.page != null ? `--src:${src.color}` : '',
         },
           h('div', { class: 'org-thumb', style: `aspect-ratio:${size.w}/${size.h}` },
-            it.page == null ? h('span', { class: 'blank-label' }, 'Blank') : h('img', { alt: `Page ${i + 1}`, draggable: false }),
+            it.page == null ? blankFace(it) : h('img', { alt: `Page ${i + 1}`, draggable: false }),
             it.rot ? h('span', { class: 'rot-badge' }, `${it.rot}°`) : null,
             h('div', { class: 'org-hover' },
               btn('rotL', 'Rotate left', (e) => { e.stopPropagation(); rotate(-90, [it.key]); }),
@@ -255,12 +257,29 @@ export function openOrganizer(opts: OrganizerOptions): Promise<void> {
       return idx.length ? Math.max(...idx) + 1 : items.length;
     };
 
-    function insertBlank() {
+    /** Blank pages can be plain or note paper (ruled, double-lined, grid…), drawn into the PDF. */
+    function blankFace(it: OrgItem): HTMLElement {
+      if (!it.paper || it.paper === 'plain') return h('span', { class: 'blank-label' }, 'Blank');
+      const s = itemSize(it);
+      const c = paperThumb(it.paper, s.w, s.h, 160);
+      c.style.width = '100%'; c.style.height = '100%';
+      return h('div', { class: 'paper-face', title: paperLabel(it.paper) }, c, h('span', { class: 'blank-label' }, paperLabel(it.paper)));
+    }
+    function paperChooser(e?: Event) {
+      const anchor = (e?.currentTarget as HTMLElement | undefined) ?? root.querySelector<HTMLElement>('.org-btn');
+      const r = anchor?.getBoundingClientRect();
+      const order: PaperId[] = ['plain', ...PAPERS.map((p) => p.id).filter((p) => p !== 'plain')];
+      popover(h('div', { class: 'menu' }, h('div', { class: 'menu-label' }, 'Insert page'),
+        ...order.map((p) => h('button', { class: 'menu-item', type: 'button', onclick: () => { closePopover(); insertBlank(p); } }, icon(p === 'plain' ? 'blank' : 'layers', 16), h('span', null, p === 'plain' ? 'Blank page' : `${paperLabel(p)} page`)))),
+        r ? { x: r.left + r.width / 2, y: r.bottom } : { x: innerWidth / 2, y: 80 }, undefined, 'menu-pop');
+    }
+
+    function insertBlank(paper: PaperId = 'plain') {
       snapshot();
       const at = insertAt();
       const ref = items[Math.max(0, at - 1)] ?? items[0];
       const size = ref ? itemSize(ref) : { w: 612, h: 792 };
-      const blank: OrgItem = { key: crypto.randomUUID(), src: -1, page: null, rot: 0, w: size.w, h: size.h };
+      const blank: OrgItem = { key: crypto.randomUUID(), src: -1, page: null, rot: 0, w: size.w, h: size.h, paper };
       items.splice(at, 0, blank);
       selected.clear(); selected.add(blank.key);
       render();

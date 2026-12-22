@@ -626,6 +626,8 @@ button.spinning .icon { animation: spin 1s linear infinite; }
   .org-top { padding: 6px 8px; gap: 6px; }
   .org-title { flex-basis: 100%; }
   .organizer { --thumb-w: 132px; }
+  .paper-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .paper-opt { padding: 6px 3px; font-size: 11px; gap: 4px; }
   .org-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; }
   .org-actions > * { flex: none; }
   .org-end { width: 100%; display: flex; gap: 8px; align-items: center; }
@@ -650,3 +652,20 @@ button.spinning .icon { animation: spin 1s linear infinite; }
   .tabstrip { padding-top: 2px; }
   .tabstrip .icon-btn { width: 28px; height: 28px; }
 }
+
+/* ============ Notebooks ============ */
+.paper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.paper-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border: 2px solid transparent; border-radius: 12px; background: var(--panel-2); font-size: 12.5px; color: var(--text); }
+.paper-opt canvas { border-radius: 3px; box-shadow: 0 1px 4px rgba(15, 30, 50, .18); max-width: 100%; height: auto; }
+.paper-opt:hover { border-color: var(--ice-strong); }
+.paper-opt.active { border-color: var(--accent); background: var(--ice); font-weight: 600; }
+.nb-opts { gap: 12px; flex-wrap: wrap; }
+.notebook-dlg .muted.small { font-size: 12.5px; color: var(--muted); margin: 4px 0 12px; }
+.nb-footer { display: flex; justify-content: center; padding: 6px 0 0; grid-column: 1 / -1; width: 100%; }
+.nb-add-group { display: inline-flex; border: 1.5px dashed var(--ice-strong); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.nb-add { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 10px 18px; font-weight: 600; color: var(--text); }
+.nb-add:hover, .nb-more:hover { background: var(--ice); }
+.nb-more { border-left: 1px solid var(--line) !important; border-radius: 0 !important; height: auto !important; }
+.org-thumb .paper-face { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+.org-thumb .paper-face canvas { position: absolute; inset: 0; }
+.org-thumb .paper-face .blank-label { position: relative; margin-bottom: 6px; background: rgba(255, 255, 255, .85); border-radius: 6px; padding: 1px 6px; }

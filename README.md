@@ -16,6 +16,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - [Why Polar Puppy](#why-polar-puppy)
 - [Highlights & comments](#highlights--comments)
 - [Draw, shapes, text boxes & sticky notes](#draw-shapes-text-boxes--sticky-notes)
+- [Notebooks: write on lined paper](#notebooks-write-on-lined-paper)
 - [Forms, signatures & stamps](#forms-signatures--stamps)
 - [True redaction & text editing](#true-redaction--text-editing)
 - [Organise, merge & split pages](#organise-merge--split-pages)
@@ -32,6 +33,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 
 - **It remembers where your PDFs are.** Every PDF you open goes into a library. Polar Puppy keeps track of where each file lives on disk, recognises it by content even after it is moved or renamed, and reopens it at the page and zoom where you stopped.
 - **It never touches your original.** When you start editing, it creates a folder holding a copy of the file, your annotations, your notes and saved versions. You can undo anything, or restore an earlier version.
+- **It's a notebook too.** Start a notebook on ruled, double-lined, four-line, grid, dotted, music or Cornell paper and write with a pen or stylus, Xournal++-style.
 - **It's a real editor, not just a viewer.** You can fill forms, sign, stamp, edit text, truly redact, organise pages, merge, split, crop, number pages, compress, password-protect, OCR scans, and compare versions.
 - **It's private and offline.** It is a static web page with no server. A service worker lets it run offline once it has loaded.
 - **Your reading follows you.** You can sign in with Google to sync your library, highlights and notes across devices through a private folder in your own Google Drive. You can also keep a backup file without signing in.
@@ -71,11 +73,34 @@ The floe rocks gently on the water. The cub breathes, blinks and turns its pages
 
 <p align="center"><img src="docs/gifs/draw.gif" width="860" alt="Drawing with the pen, adding an ellipse, arrow, text box and sticky note, then moving a shape"></p>
 
-- **Pen (P)**: smoothed strokes. Stroke width follows stylus pressure, and palm rejection ignores touch while a pen is in use.
+- **Pen (P)**: smoothed strokes in ink colours (black, blue, red, green, purple). Stroke width follows stylus pressure, and palm rejection ignores touch while a pen is in use.
 - **Shapes**: rectangle (**B**), ellipse, line (**L**), arrow (**A**) and polygon (click the points, then double-click or press Enter to finish).
 - **Text box (T)**, **sticky note (N)** and **pictures**.
 - Drag anything to move it, drag the corner handle to resize, or nudge with the arrow keys. Stroke width, fill and font size live in the annotation's popup.
 - **Eraser (E)**, **zoom tool (Z)** (drag a rectangle to zoom into it), and unlimited **undo/redo**.
+
+## Notebooks: write on lined paper
+
+<p align="center"><img src="docs/img/notebook.png" width="860" alt="The New notebook dialog with ten paper styles, and a double-lined notebook page with handwriting"></p>
+
+Choose **New notebook** on the home screen (or *New notebook…* in the command palette).
+- **Paper:**
+  - ruled: college 7.1 mm, narrow 6.35 mm or wide 8.7 mm, with a margin line;
+  - **double-lined** (two-line copybook) or **four-line** (with a red baseline), for handwriting practice;
+  - grid or dot grid, both 5 mm;
+  - music staves, Cornell notes, or plain.
+- **Size:** A4 or Letter, portrait or landscape.
+- **It opens with the pen ready.** Write with a stylus (pressure-sensitive) or a finger. Shapes, text boxes, the eraser and undo all work as in any PDF.
+- **Pages, like a journal:** **＋ Add page** after the last page adds another of the same paper; its ▾ menu picks a different paper. *More* (or the command palette) can also:
+  - insert a page after the current one;
+  - change the paper of a page;
+  - delete a page.
+
+  Your writing always stays on its own page.
+- **The lines are drawn into the PDF**, so they print and appear in any PDF app when you export.
+- **Sync and backup:** a notebook is stored as a small description of its pages plus your handwriting. It syncs to your other devices and restores from a backup without uploading a PDF; every device rebuilds the same pages.
+
+You can also add lined paper to **any** PDF: in the page organiser, *Blank or lined page* inserts a plain, ruled, double-lined, grid, dotted, music or Cornell page, for example a page for notes after a chapter.
 
 ## Forms, signatures & stamps
 
@@ -100,7 +125,8 @@ The floe rocks gently on the water. The cub breathes, blinks and turns its pages
 
 Press **O**, or use **Organise pages** in the Pages tab.
 
-- Drag pages to reorder them (Shift/Ctrl-click selects several). You can also rotate, duplicate, delete, insert blank pages, and undo or redo.
+- Drag pages to reorder them (Shift/Ctrl-click selects several), or use *Move earlier / later*. You can also rotate, duplicate, delete, insert blank or lined pages, and undo or redo.
+- On a touch screen, tap pages to select several, then use the buttons.
 - **Merge**: use *Insert PDF…*, drop PDFs onto the grid, or use *Merge PDFs* on the home screen. Pages are colour-coded by source file.
 - **Split**: extract the selected pages, or split every N pages, by ranges (`1-3, 4-10, 11-`), or at the selected pages.
 - The result is always saved as a **new PDF**, and your highlights and notes move with their pages.
@@ -237,6 +263,7 @@ Every single-key shortcut can be changed in **Settings → Keyboard shortcuts**.
 | Working folder on disk | ✅ | — (browser storage + Export) |
 | Install as an app, open PDFs from the OS | ✅ | partial |
 | Read aloud | ✅ | ✅ (voices vary) |
+| Phones & tablets (touch, stylus) | ✅ Android | ✅ iPhone / iPad (browser storage) |
 
 ## Privacy & limitations
 
@@ -276,6 +303,7 @@ Source map:
 | `src/readaloud.ts` | Read aloud |
 | `src/storage.ts`, `src/library.ts` | Folders, IndexedDB, file identity |
 | `src/sync.ts`, `src/syncdata.ts`, `src/gdrive.ts`, `src/syncui.ts` | Google Drive sync (three-way merge), backup & restore |
+| `src/paper.ts`, `src/notebookui.ts` | Notebook paper (ruled, double-lined, grid…) and the *New notebook* dialog |
 | `src/mascot3d.ts` | 3-D mascot (three.js) |
 | `public/sw.js` | Offline cache |
 

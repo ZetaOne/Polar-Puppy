@@ -29,6 +29,8 @@ import { signatureDialog, stampDialog as stampPicker, pickPicture, type PlacedIm
 import * as T from './toolsui';
 import * as Sync from './sync';
 import { syncCard, syncSettings, syncIndicator, backupDialog, importBackupFlow } from './syncui';
+import { PAPERS, SIZES, buildNotebookPdf, paperLabel, type NotebookSpec, type PaperId } from './paper';
+import { newNotebookDialog, type NotebookChoice } from './notebookui';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -125,6 +127,9 @@ let view: 'home' | 'reader' = 'home';
 let tool: Tool = 'select';
 let shapeTool: Tool = 'box';
 let color = settings.colors[0].hex;
+/** The pen writes in ink colours (black by default), not the highlighter's meaning colours. */
+const PEN_COLORS: ColorDef[] = [{ hex: '#1f2430', label: 'Black ink' }, { hex: '#1c4fd1', label: 'Blue ink' }, { hex: '#d62839', label: 'Red ink' }, { hex: '#2b8a3e', label: 'Green ink' }, { hex: '#7048e8', label: 'Purple ink' }];
+let penColor = localStorage.getItem('pp-pen-color') || PEN_COLORS[0].hex;
 let pendingImage: PlacedImage | null = null;
 let saveStatus: 'saved' | 'saving' | 'unsaved' | 'error' = 'saved';
 let lastSavedWhere = '';
@@ -180,6 +185,13 @@ async function openFile(file: File, handle?: FileSystemFileHandle, preferId?: st
 async function openEntry(entry: LibEntry, target?: Target) {
   const open = sessions.find((s) => s.entry.id === entry.id);
   if (open) { activate(open); goToTarget(open, target); return; }
+  if (entry.notebook) { // rebuilt from its description: works on any device, no file needed
+    const loading = showLoading(`Opening ${entry.name}…`);
+    try { await openDocument(entry, await notebookBytes(entry), 'same', target); setTool('ink'); }
+    catch (e) { toast(`Could not open: ${(e as Error).message}`, 'error'); }
+    finally { loading(); }
+    return;
+  }
   if (entry.handle) {
     try {
       let perm = (await entry.handle.queryPermission?.({ mode: 'read' })) ?? 'granted';
@@ -284,7 +296,8 @@ async function openDocument(entry: LibEntry, bytes: ArrayBuffer, notice: OpenNot
   if (notice === 'missing') toast('Original file was moved or deleted — opened your saved copy. Use “Locate file” to relink.', 'warn', 7000);
   if (imported) toast(`Imported ${imported} existing annotation${imported === 1 ? '' : 's'} from the PDF — they are now editable.`, 'info', 5000);
   else if (v && v.page > 0 && !target) toast(`Welcome back — resumed at page ${v.page + 1}.`, 'info', 2500);
-  if (notice === 'changed' || (data.fileHash && data.fileHash !== entry.hash && data.annotations.length)) reanchor(s);
+  if (entry.notebook) s.viewer.setFooter(notebookFooter(s)); // notebooks grow page by page: no re-anchoring needed
+  else if (notice === 'changed' || (data.fileHash && data.fileHash !== entry.hash && data.annotations.length)) reanchor(s);
   if (imported) fillImportedQuotes(s);
 
   if (!entry.thumb) makeThumb(s).catch(() => {});
@@ -649,7 +662,7 @@ function afterAnnChange(s: Session, pages?: number[]) {
 function createAnn(s: Session, spec: CreateSpec): Ann {
   snapshot(s);
   const fixed: Partial<Record<AnnType, string>> = { redact: '#000000', edit: '#000000', text: '#222222', image: '#000000' };
-  const a: Ann = { color: fixed[spec.type] ?? color, comment: '', created: now(), modified: now(), ...spec, id: uid() } as Ann;
+  const a: Ann = { color: fixed[spec.type] ?? (spec.type === 'ink' ? penColor : color), comment: '', created: now(), modified: now(), ...spec, id: uid() } as Ann;
   if (spec.type === 'image' && pendingImage) a.imgKind = pendingImage.kind;
   refreshBounds(a);
   s.anns.push(a);
@@ -706,7 +719,7 @@ function makeHost(s: Session, secondary: boolean): ViewerHost {
     selectedId: () => s.selected,
     bookmarks: () => s.bookmarks,
     tool: () => tool,
-    color: () => color,
+    color: () => (tool === 'ink' ? penColor : color),
     inkWidth: () => settings.inkWidth,
     pendingImage: () => pendingImage,
     formValue: (name) => s.forms[name],
@@ -1445,6 +1458,7 @@ async function renderHome() {
         h('p', { class: 'sub' }, 'Runs entirely in your browser with PDFium WebAssembly. Your files never leave this computer.'),
         h('div', { class: 'hero-actions' },
           h('button', { class: 'primary big', onclick: () => pickFile() }, icon('open'), 'Open PDF'),
+          h('button', { class: 'ghost big', onclick: () => newNotebookDialog(createNotebook), title: 'A notebook to write in: ruled, double-lined, grid, dotted, music or Cornell paper' }, icon('notebook'), 'New notebook'),
           h('button', { class: 'ghost big', onclick: mergeFromHome, title: 'Combine several PDFs, reorder pages, then save as one' }, icon('merge'), 'Merge PDFs'),
           h('button', { class: 'ghost big', onclick: () => T.imagesToPdfDialog(toolsHost), title: 'Turn photos or scans into a PDF' }, icon('images'), 'Images to PDF'),
           h('span', { class: 'hint' }, `or drop files anywhere · ${modKey}+O`)))),
@@ -1596,7 +1610,9 @@ function renderTopbar() {
       toolBtn('redact', 'redact', 'Redact: select text or drag over an area (R)'),
       toolBtn('eraser', 'eraser', 'Eraser (E)'),
       h('span', { class: 'sep' }),
-      h('div', { class: 'tb-colors' }, colorChips(color, (hex) => { color = hex; refreshColor(); if (S?.selected) updateAnn(S.selected, { color: hex }); })),
+      h('div', { class: 'tb-colors' }, tool === 'ink'
+        ? colorChips(penColor, (hex) => { penColor = hex; localStorage.setItem('pp-pen-color', hex); renderTopbar(); if (S?.selected) updateAnn(S.selected, { color: hex }); }, PEN_COLORS)
+        : colorChips(color, (hex) => { color = hex; refreshColor(); if (S?.selected) updateAnn(S.selected, { color: hex }); })),
       ['ink', 'ellipse', 'line', 'arrow', 'polygon'].includes(tool) ? inkWidthControl() : null,
       h('span', { class: 'sep' }),
       btn('undo', `Undo (${modKey}+Z)`, undo, { class: 'undo-btn' }),
@@ -1633,6 +1649,7 @@ function updateUndoButtons() {
 }
 
 function refreshColor() {
+  if (tool === 'ink') return; // the toolbar shows ink colours then
   document.querySelectorAll('.tb-colors .chip').forEach((c, i) => c.classList.toggle('active', settings.colors[i]?.hex === color));
 }
 
@@ -1653,6 +1670,12 @@ function showMoreMenu(anchor: HTMLElement) {
   const sub = (label: string) => h('div', { class: 'menu-label' }, label);
   dropdown(anchor, [
     ...(narrow.matches ? [menuItem('bookmarkAdd', 'Bookmark this spot', addBookmark), h('hr')] : []),
+    ...(s.entry.notebook ? [sub('Notebook'),
+      menuItem('blank', 'Add page at the end', () => editNotebook(s, { kind: 'insert', at: s.doc.pageCount })),
+      menuItem('blank', 'Insert page after this one', () => editNotebook(s, { kind: 'insert', at: s.viewer.current + 1 })),
+      menuItem('layers', `Paper of this page: ${paperLabel(s.entry.notebook.pages[s.viewer.current]?.p ?? 'plain')}…`, () => paperMenu(anchor, s.entry.notebook!.pages[s.viewer.current]?.p, (p) => editNotebook(s, { kind: 'paper', at: s.viewer.current, paper: p }))),
+      menuItem('pageMinus', 'Delete this page', () => editNotebook(s, { kind: 'delete', at: s.viewer.current })),
+      h('hr')] : []),
     sub('Export'),
     menuItem('pdf', 'Download annotated PDF', () => downloadPdf('annotated')),
     menuItem('layers', 'Download flattened PDF (annotations burned in)', () => downloadPdf('flattened')),
@@ -1709,6 +1732,97 @@ function closeOverlayPanels() {
   if (settings.sidebar) { settings.sidebar = false; renderSidebar(); }
   if (settings.notesPanel) { settings.notesPanel = false; renderNotes(); }
   saveSettings(); renderTopbar();
+}
+
+// ======================= Notebooks =======================
+
+const nbTitle = (e: LibEntry) => e.name.replace(/\.pdf$/i, '');
+
+/** A notebook's PDF, rebuilt from its description. When it changed, store it and update the entry. */
+async function notebookBytes(entry: LibEntry): Promise<ArrayBuffer> {
+  const bytes = buildNotebookPdf(entry.notebook!, nbTitle(entry));
+  const hash = await sha256(bytes);
+  if (hash !== entry.hash || !entry.storedCopy) {
+    Object.assign(entry, { hash, size: bytes.byteLength, pageCount: entry.notebook!.pages.length, textIndexed: undefined, storedCopy: true });
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const targets = new Set<Backend>([await getBrowserBackend()]);
+    const fb = await getFolderBackend();
+    if (fb) targets.add(fb);
+    for (const b of targets) await b.write(`${entry.folder}/original.pdf`, blob).catch((e) => console.warn('notebook copy', e));
+    await putEntry(entry);
+  }
+  return bytes;
+}
+
+async function createNotebook(c: NotebookChoice) {
+  const size = SIZES[c.size];
+  const [w, ht] = c.landscape ? [size.h, size.w] : [size.w, size.h];
+  const spec: NotebookSpec = { id: uid(), pages: [{ p: c.paper, w, h: ht }] };
+  const title = c.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Notebook';
+  const file = new File([buildNotebookPdf(spec, title)], `${title}.pdf`, { type: 'application/pdf' });
+  const { entry } = await resolveEntry(file);
+  entry.notebook = spec;
+  const bytes = await notebookBytes(entry);
+  await openDocument(entry, bytes, 'same');
+  setTool('ink');
+  toast('Notebook ready — write with the pen. “Add page” is at the end of the notebook.', 'ok', 4500);
+}
+
+type NotebookOp = { kind: 'insert'; at: number; paper?: PaperId } | { kind: 'delete'; at: number } | { kind: 'paper'; at: number; paper: PaperId };
+
+/** Add, remove or re-paper a page, keep every annotation on its page, and reopen the notebook in place. */
+async function editNotebook(s: Session, op: NotebookOp) {
+  const spec = s.entry.notebook;
+  if (!spec) return;
+  const pages = [...spec.pages];
+  let shift: (page: number) => number | null = (p) => p;
+  let goTo = op.at;
+  if (op.kind === 'insert') {
+    const ref = pages[Math.min(Math.max(0, op.at - 1), pages.length - 1)];
+    pages.splice(op.at, 0, { ...ref, p: op.paper ?? ref.p });
+    shift = (p) => (p >= op.at ? p + 1 : p);
+  } else if (op.kind === 'delete') {
+    if (pages.length <= 1) { toast('A notebook needs at least one page.', 'warn'); return; }
+    const n = s.anns.filter((a) => a.page === op.at).length;
+    if (n && !confirm(`Delete page ${op.at + 1} and the ${n} item${n === 1 ? '' : 's'} written on it?`)) return;
+    pages.splice(op.at, 1);
+    shift = (p) => (p === op.at ? null : p > op.at ? p - 1 : p);
+    goTo = Math.min(op.at, pages.length - 1);
+  } else {
+    if (pages[op.at].p === op.paper) return;
+    pages[op.at] = { ...pages[op.at], p: op.paper };
+  }
+  const remap = <X extends { page: number }>(xs: X[]) => xs.flatMap((x) => { const q = shift(x.page); return q == null ? [] : [{ ...x, page: q }]; });
+  s.anns = remap(s.anns);
+  s.bookmarks = remap(s.bookmarks);
+  s.entry.notebook = { ...spec, pages };
+  const bytes = await notebookBytes(s.entry);
+  s.dirty = true;
+  await saveSidecars(s);
+  const hadPdfChanges = s.pdfDirty;
+  s.pdfDirty = false; // the annotated copy is rebuilt from the new pages below, not from the old ones
+  const at = sessions.indexOf(s);
+  await closeTab(s, false);
+  await openDocument(s.entry, bytes, 'same', { page: goTo });
+  const ns = sessions.find((x) => x.entry.id === s.entry.id);
+  if (ns) {
+    if (at >= 0 && sessions.indexOf(ns) !== at) { sessions.splice(sessions.indexOf(ns), 1); sessions.splice(at, 0, ns); renderTabs(); }
+    if (hadPdfChanges || s.anns.length) { ns.pdfDirty = true; ns.savePdfSoon(); }
+  }
+  setTool(tool === 'select' ? 'ink' : tool);
+}
+
+function paperMenu(anchor: HTMLElement, current: PaperId | undefined, pick: (p: PaperId) => void) {
+  dropdown(anchor, [h('div', { class: 'menu-label' }, 'Paper'), ...PAPERS.map((p) => menuItem('layers', p.label, () => pick(p.id), '', p.id === current))]);
+}
+
+/** Shown after the last page of a notebook. */
+function notebookFooter(s: Session): HTMLElement {
+  const more = btn('down', 'Add a page with different paper', (e) => paperMenu(e.currentTarget as HTMLElement, undefined, (p) => editNotebook(s, { kind: 'insert', at: s.doc.pageCount, paper: p })), { class: 'nb-more' });
+  return h('div', { class: 'nb-footer' },
+    h('div', { class: 'nb-add-group' },
+      h('button', { class: 'nb-add', type: 'button', onclick: () => editNotebook(s, { kind: 'insert', at: s.doc.pageCount }) }, icon('blank', 18), 'Add page'),
+      more));
 }
 
 // ======================= Sidebar =======================
@@ -2183,6 +2297,10 @@ function commands(): Command[] {
     { id: 'export.csv', group: 'Export', label: 'Annotations as CSV', when: R, run: () => download(buildCsv(S!.anns, settings.colors), `${safeName(S!.entry.name)} - annotations.csv`) },
     { id: 'export.images', group: 'Export', label: 'Pages as images', when: R, run: () => T.exportImagesDialog(toolsHost) },
     { id: 'app.open', group: 'App', label: 'Open PDF…', run: () => pickFile() },
+    { id: 'app.notebook', group: 'App', label: 'New notebook…', run: () => newNotebookDialog(createNotebook) },
+    { id: 'nb.add', group: 'Notebook', label: 'Add page at the end', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'insert', at: S.doc.pageCount }) },
+    { id: 'nb.insert', group: 'Notebook', label: 'Insert page after this one', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'insert', at: S.viewer.current + 1 }) },
+    { id: 'nb.delete', group: 'Notebook', label: 'Delete this page', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'delete', at: S.viewer.current }) },
     { id: 'app.merge', group: 'App', label: 'Merge PDFs…', run: mergeFromHome },
     { id: 'app.images', group: 'App', label: 'Images to PDF…', run: () => T.imagesToPdfDialog(toolsHost) },
     { id: 'app.home', group: 'App', label: 'Library (home)', run: goHome },

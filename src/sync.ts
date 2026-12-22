@@ -207,7 +207,7 @@ function applyEntry(e: LibEntry, s: SyncEntry) {
     syncId: s.syncId, name: s.name, hash: s.hash, size: s.size, pageCount: s.pageCount,
     addedAt: s.addedAt, openedAt: s.openedAt, updatedAt: s.updatedAt,
     view: s.view, readSeconds: s.readSeconds, sessions: s.sessions, pagesSeen: s.pagesSeen,
-    tags: s.tags, meta: s.meta, annCount: s.annCount,
+    tags: s.tags, meta: s.meta, annCount: s.annCount, notebook: s.notebook,
   });
   if (!e.thumb && s.thumb) e.thumb = s.thumb;
 }
@@ -344,7 +344,7 @@ async function runSync(full: boolean) {
     let k = 0;
     for (const e of all) {
       const name = pdfName(e.hash);
-      if (remoteFiles.has(name) || noLocalPdf.has(e.hash)) continue;
+      if (e.notebook || remoteFiles.has(name) || noLocalPdf.has(e.hash)) continue; // notebooks are rebuilt from their description
       const blob = await host.localPdf(e).catch(() => null);
       if (!blob || blob.size > 200 * 1024 * 1024) { noLocalPdf.add(e.hash); continue; }
       setProgress(`Uploading PDF ${++k}: ${e.name}`);

@@ -1,4 +1,5 @@
 // The library remembers every PDF you open: where it lives (a file handle), its content hash
+import type { NotebookSpec } from './paper';
 // (so moved/renamed files are recognised), where you stopped reading, and its sidecar folder.
 
 import { idb } from './idb';
@@ -29,6 +30,7 @@ export interface LibEntry {
   textIndexed?: string;         // hash whose text is in the global search index
   syncId?: string;              // identity shared across devices (Drive sync / backups); defaults to id
   updatedAt?: string;           // last local change to the synced fields
+  notebook?: NotebookSpec;      // a Polar Puppy notebook: its PDF is generated from this (see paper.ts)
 }
 
 /** Hooks the sync engine listens to (set by sync.ts). */

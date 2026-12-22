@@ -57,6 +57,7 @@ export interface SyncEntry {
   view?: LibEntry['view']; readSeconds?: number; sessions?: number; pagesSeen?: number[];
   tags?: string[]; meta?: LibEntry['meta']; annCount?: number;
   thumb?: string;
+  notebook?: LibEntry['notebook'];
 }
 
 export function toSyncEntry(e: LibEntry): SyncEntry {
@@ -66,6 +67,7 @@ export function toSyncEntry(e: LibEntry): SyncEntry {
     view: e.view, readSeconds: e.readSeconds, sessions: e.sessions, pagesSeen: e.pagesSeen,
     tags: e.tags, meta: e.meta, annCount: e.annCount,
     thumb: e.thumb && e.thumb.length < 60_000 ? e.thumb : undefined,
+    notebook: e.notebook,
   };
 }
 
@@ -85,6 +87,9 @@ function combineEntries(a: SyncEntry, b: SyncEntry): SyncEntry {
     sessions: Math.max(a.sessions ?? 0, b.sessions ?? 0) || undefined,
     pagesSeen: [...new Set([...(a.pagesSeen ?? []), ...(b.pagesSeen ?? [])])].sort((x, y) => x - y),
     thumb: nw.thumb ?? old.thumb,
+    // notebooks: pages added on both devices are not thrown away; the longer page list wins
+    notebook: nw.notebook && old.notebook && old.notebook.pages.length > nw.notebook.pages.length
+      ? { ...nw.notebook, pages: [...nw.notebook.pages, ...old.notebook.pages.slice(nw.notebook.pages.length)] } : nw.notebook ?? old.notebook,
   };
 }
 

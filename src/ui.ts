@@ -4,7 +4,7 @@ import {
   MousePointer2, Undo2, Redo2, Search, ZoomIn, ZoomOut, Sun, Moon, Save, Download, PanelLeft, PanelRight,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X, Trash, Settings, Copy, MessageSquare, LayoutGrid, ListTree,
   House, FolderCog, Keyboard, ArrowLeft, FileDown, Spline, FileBraces, FileText, Library, Plug, MoonStar, Eye,
-  NotebookPen, Link, Files, Combine, Scissors, RotateCcw, RotateCw, CopyPlus, FilePlus, FileStack, FileOutput, CheckCheck,
+  NotebookPen, Notebook, FileMinus, Link, Files, Combine, Scissors, RotateCcw, RotateCw, CopyPlus, FilePlus, FileStack, FileOutput, CheckCheck,
   Circle, Minus, MoveUpRight, Pentagon, Type, ImagePlus, Signature, Stamp, TextCursorInput, EyeOff, ScanSearch, Bookmark, BookmarkPlus,
   Command, Columns2, Presentation, Volume2, Pause, Play, Square, Shapes, Plus, Crop, Hash, Info, History, ScanText, GitCompare, Images,
   Lock, Sheet, Quote, Share2, Tag, ArrowRight, BookOpen, Clock, Palette, Layers,
@@ -18,7 +18,7 @@ const ICONS: Record<string, IconNode> = {
   panelLeft: PanelLeft, panelRight: PanelRight, left: ChevronLeft, right: ChevronRight, up: ChevronUp, down: ChevronDown,
   x: X, trash: Trash, settings: Settings, copy: Copy, comment: MessageSquare, thumbs: LayoutGrid, outline: ListTree,
   home: House, folder: FolderCog, keyboard: Keyboard, back: ArrowLeft, pdf: FileDown, json: FileBraces, md: FileText,
-  library: Library, plug: Plug, night: MoonStar, eye: Eye, notes: NotebookPen, link: Link,
+  library: Library, plug: Plug, night: MoonStar, eye: Eye, notes: NotebookPen, notebook: Notebook, pageMinus: FileMinus, link: Link,
   organise: Files, merge: Combine, split: Scissors, rotL: RotateCcw, rotR: RotateCw, dup: CopyPlus, blank: FilePlus,
   insertPdf: FileStack, extract: FileOutput, selectAll: CheckCheck,
   ellipse: Circle, line: Minus, arrow: MoveUpRight, polygon: Pentagon, text: Type, image: ImagePlus, signature: Signature, stamp: Stamp,
@@ -57,7 +57,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs | 
 
 /** Icon button with tooltip. */
 export function btn(iconName: string, title: string, onClick: (e: MouseEvent) => void, extra: Attrs = {}) {
-  const b = h('button', { class: `icon-btn ${extra.class ?? ''}`, title, 'aria-label': title, type: 'button', ...extra, onclick: onClick }, icon(iconName));
+  const b = h('button', { title, 'aria-label': title, type: 'button', ...extra, class: `icon-btn ${extra.class ?? ''}`, onclick: onClick }, icon(iconName));
   return b;
 }
 
