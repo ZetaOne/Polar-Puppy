@@ -1442,7 +1442,7 @@ async function renderHome() {
     h('div', { class: 'row wrap' }, ...sessions.map((s) => h('button', { class: 'open-doc', type: 'button', onclick: () => activate(s) }, icon('book', 16), s.entry.name)))) : null;
 
   const heroLogo = h('img', { src: `${BASE}logo.svg`, alt: 'Polar Puppy logo: a polar bear cub reading with glasses', class: 'hero-logo' });
-  if (!matchMedia('(max-width: 520px)').matches) import('./mascot3d').then((m) => heroLogo.isConnected && m.mountMascot(heroLogo)).catch(() => {});
+  import('./mascot3d').then((m) => heroLogo.isConnected && m.mountMascot(heroLogo)).catch(() => {});
   homeEl.append(h('div', { class: 'home' },
     h('header', { class: 'home-top' },
       h('div', { class: 'brand' }, h('img', { src: `${BASE}logo.svg`, alt: '', class: 'brand-logo' }), h('span', null, 'Polar Puppy')),
