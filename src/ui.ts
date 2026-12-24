@@ -122,3 +122,13 @@ export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number)
 
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 export const modKey = isMac ? '⌘' : 'Ctrl';
+
+/** Snowflakes and ice rings drifting in the page's empty side margins (hidden when there is no margin). */
+export function frost(): HTMLElement {
+  const side = (k: number) => h('div', { class: `frost-col frost-${k ? 'r' : 'l'}` }, ...Array.from({ length: 11 }, (_, i) => {
+    const n = i + k * 11;
+    const style = `--x:${18 + ((n * 37) % 66)}%;--y:${3 + ((i * 89) / 11) + ((n * 13) % 5)}%;--sz:${[16, 22, 30, 40, 54][n % 5]}px;--dur:${14 + (n % 7) * 3}s;--del:${-((n * 7) % 13)}s;--rot:${(n % 2 ? 1 : -1) * (90 + (n % 4) * 45)}deg`;
+    return n % 3 === 1 ? h('span', { class: 'ring', style }) : h('span', { class: 'flake', style }, icon('snowflake', 24));
+  }));
+  return h('div', { class: 'frost', 'aria-hidden': 'true' }, side(0), side(1));
+}

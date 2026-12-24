@@ -18,7 +18,7 @@ import {
 import { chooseFolder, folderState, forgetFolder, getBrowserBackend, getFolderBackend, getFolderHandle, reconnectFolder, supportsFileHandles, supportsFolders, type Backend } from './storage';
 import { Viewer, type Tool, type TextSel, type ViewerHost, type CreateSpec, type Layout, type Geo } from './viewer';
 import { buildPdf, buildMarkdown, buildCsv, download } from './exporter';
-import { btn, clear, closePopover, debounce, h, icon, modal, modKey, popover, popoverContains, popoverOpen, toast } from './ui';
+import { btn, clear, closePopover, debounce, frost, h, icon, modal, modKey, popover, popoverContains, popoverOpen, toast } from './ui';
 import { openOrganizer, sourceColor, type OrganizerHost } from './organizer';
 import type { OrgSource } from './pdfops';
 import { NOTE_SIZE } from './overlay';
@@ -1373,7 +1373,8 @@ function activate(s: Session, fromUser = true) {
     const v = s.savedView ?? s.viewer.viewState();
     requestAnimationFrame(() => { s.viewer.setZoom(s.viewer.zoom); s.viewer.restore(v.page, v.offset); });
   }
-  history.replaceState(null, '', `#doc=${syncIdOf(s.entry)}`);
+  history.replaceState(history.state, '', `#doc=${syncIdOf(s.entry)}`);
+  syncBackGuard();
   document.title = `${s.entry.name} · Polar Puppy`;
   renderTabs(); renderTopbar(); renderSidebar(); renderNotes(); applyTool(); updateHistoryButtons();
   checkFolderBanner();
@@ -1392,7 +1393,8 @@ async function renderHome() {
   view = 'home';
   readerEl.classList.add('hidden');
   homeEl.classList.remove('hidden');
-  history.replaceState(null, '', location.pathname + location.search);
+  history.replaceState(history.state, '', location.pathname + location.search);
+  syncBackGuard();
   document.title = 'Polar Puppy — PDF reader & notes';
   const lib = await listLibrary();
   const fstate = await folderState();
@@ -1486,7 +1488,7 @@ async function renderHome() {
 
   const heroLogo = h('img', { src: `${BASE}logo.svg`, alt: 'Polar Puppy logo: a polar bear cub reading with glasses', class: 'hero-logo' });
   import('./mascot3d').then((m) => heroLogo.isConnected && m.mountMascot(heroLogo)).catch(() => {});
-  homeEl.append(h('div', { class: 'home' },
+  homeEl.append(frost(), h('div', { class: 'home' },
     h('header', { class: 'home-top' },
       h('div', { class: 'brand' }, h('img', { src: `${BASE}logo.svg`, alt: '', class: 'brand-logo' }), h('span', null, 'Polar Puppy')),
       h('div', { class: 'grow' }),
@@ -2573,10 +2575,46 @@ const syncHost: Sync.SyncHost = {
   },
 };
 
+// ======================= Back button =======================
+// The app is a single page, so the browser's (or phone's) Back button would leave it. While anything sits on top
+// of the home screen (a PDF, PDF Tools, the organiser, a dialog…) keep one extra history entry. Back then steps
+// back inside the app: it closes the dialog, goes from a tool to the tools list, from PDF Tools or the reader to
+// the home screen. Only Back on the home screen leaves the site.
+const OVERLAYS = '.suite, .organizer, .compare, .fd, .scan';
+const awayFromHome = () => view !== 'home' || popoverOpen() || !!document.querySelector(`${OVERLAYS}, dialog[open]`);
+let skipPop = false, lastBackAt = -1e9;
+function syncBackGuard() {
+  if (skipPop) return;
+  const guarded = history.state?.ppGuard === 1;
+  if (awayFromHome() && !guarded) { history.replaceState({ ppBase: 1 }, '', location.href); history.pushState({ ppGuard: 1 }, '', location.href); }
+  else if (!awayFromHome() && guarded) { skipPop = true; history.back(); } // closed from the UI: drop the spare entry
+}
+function stepBack() {
+  const dlg = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].pop();
+  if (dlg) { dlg.close(); return; }
+  if (popoverOpen()) { closePopover(); return; }
+  // Full-screen views each go back on Escape (a tool to the tools list, PDF Tools to home, and so on).
+  const top = [...document.querySelectorAll<HTMLElement>(OVERLAYS)].pop();
+  if (top) { top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return; }
+  if (view === 'reader') goHome();
+}
+addEventListener('popstate', (e) => {
+  if (skipPop) { skipPop = false; lastBackAt = performance.now(); syncBackGuard(); return; }
+  // Only a step back onto our own base entry is Back; a new #doc=… typed or pasted in also lands here (state null)
+  if (!(e.state as { ppBase?: number } | null)?.ppBase) { syncBackGuard(); return; }
+  lastBackAt = performance.now();
+  stepBack();
+  syncBackGuard();
+});
+// After a reload the browser keeps our marks on the entry; start afresh from it.
+if (history.state?.ppGuard || history.state?.ppBase) history.replaceState(null, '', location.href);
+new MutationObserver(() => syncBackGuard()).observe(document.body, { childList: true });
+
 // ======================= Boot =======================
 
 // Deep links pasted into an already-open app (#doc=<id>&p=<page>&a=<annotation>).
 addEventListener('hashchange', async () => {
+  if (performance.now() - lastBackAt < 800) return; // Back inside the app, not a pasted link
   const params = new URLSearchParams(location.hash.slice(1));
   const id = params.get('doc');
   if (!id) return;

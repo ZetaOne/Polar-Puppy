@@ -36,21 +36,8 @@
 .den-bear-3d:focus-visible { box-shadow: 0 0 0 3px rgba(197, 246, 250, .6); }
 .den-bear-3d canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 
-/* Frost in the side margins: snowflakes and ice rings drifting slowly */
-.frost { position: absolute; inset: 56px 0 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.suite > .frost { top: 56px; }
 .suite-body { position: relative; z-index: 1; }
-.frost-col { position: absolute; top: 0; bottom: 0; width: max(0px, calc((100% - 1180px) / 2)); overflow: hidden; }
-@media (max-width: 1320px) { .frost { display: none; } }
-.frost-l { left: 0; } .frost-r { right: 0; }
-.frost-col > span { position: absolute; left: var(--x); top: var(--y); width: var(--sz); height: var(--sz); translate: -50% 0; animation: drift var(--dur) ease-in-out var(--del) infinite alternate; }
-.frost .flake { display: grid; place-items: center; color: color-mix(in srgb, #74c0fc 55%, transparent); }
-.frost .flake .icon { width: 100%; height: 100%; stroke-width: 1.5; }
-.frost .ring { border-radius: 50%; border: 2px solid color-mix(in srgb, #74c0fc 35%, transparent);
-  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .55), color-mix(in srgb, #a5d8ff 18%, transparent) 60%, transparent 72%); }
-:root[data-theme="dark"] .frost .flake { color: rgba(165, 216, 255, .3); }
-:root[data-theme="dark"] .frost .ring { border-color: rgba(165, 216, 255, .22); background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .14), rgba(116, 192, 252, .06) 60%, transparent 72%); }
-@keyframes drift { 0% { transform: translate(-14px, -10px) rotate(0deg); } 50% { transform: translate(10px, 18px) rotate(calc(var(--rot) / 2)); } 100% { transform: translate(-6px, 34px) rotate(var(--rot)); } }
-@media (prefers-reduced-motion: reduce) { .frost-col > span { animation: none; } }
 .den-text { flex: 1; min-width: 0; }
 .den-text h1 { margin: 0 0 6px; font-size: clamp(22px, 3vw, 32px); letter-spacing: -.02em; background: linear-gradient(90deg, #ffffff, #c5f6fa 40%, #d0bfff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .den-text p { margin: 0 0 14px; color: rgba(225, 238, 255, .82); max-width: 62ch; }

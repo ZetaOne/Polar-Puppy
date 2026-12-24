@@ -1,7 +1,7 @@
 // The Tools page: a grid of every PDF tool (like an online PDF suite, but nothing leaves the device). Pick a
 // tool, add files (one or many — everything runs as a batch), set options, run, then download, open or
 // chain the results into another tool. Workflows save a chain of tools with their options to replay later.
-import { h, icon, toast, modal } from '../ui';
+import { h, icon, toast, modal, frost } from '../ui';
 import { download } from '../exporter';
 import { TOOLS, GROUPS, byId, defaults, base, type ToolDef, type Opt, type Vals, type InFile, type OutFile, type SuiteHost, type Ctx, type StoredImage } from './tools';
 import './suite.css';
@@ -467,12 +467,3 @@ async function saveToFolder(outs: OutFile[], blobs: Blob[]) {
   toast(`Saved ${outs.length} files to “${dir.name}”.`, 'ok', 5000);
 }
 
-/** Snowflakes and ice rings drifting in the page's empty side margins (hidden when there is no margin). */
-function frost(): HTMLElement {
-  const side = (k: number) => h('div', { class: `frost-col frost-${k ? 'r' : 'l'}` }, ...Array.from({ length: 11 }, (_, i) => {
-    const n = i + k * 11;
-    const style = `--x:${8 + ((n * 37) % 80)}%;--y:${3 + ((i * 89) / 11) + ((n * 13) % 5)}%;--sz:${[16, 22, 30, 40, 54][n % 5]}px;--dur:${14 + (n % 7) * 3}s;--del:${-((n * 7) % 13)}s;--rot:${(n % 2 ? 1 : -1) * (90 + (n % 4) * 45)}deg`;
-    return n % 3 === 1 ? h('span', { class: 'ring', style }) : h('span', { class: 'flake', style }, icon('snowflake', 24));
-  }));
-  return h('div', { class: 'frost', 'aria-hidden': 'true' }, side(0), side(1));
-}
