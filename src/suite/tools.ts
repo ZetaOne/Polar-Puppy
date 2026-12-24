@@ -100,6 +100,28 @@ async function withDoc<T>(c: Ctx, bytes: ArrayBuffer, fn: (doc: import('@embedpd
 }
 const fileOf = (f: InFile) => new File([f.bytes], f.name, { type: f.type || 'application/pdf' });
 
+
+// ---------- Office / HTML / text → PDF ----------
+
+const PAGE_SIZE: Opt = { k: 'size', label: 'Page size', type: 'select', def: 'A4', choices: [['A4', 'A4'], ['Letter', 'US Letter'], ['Legal', 'US Legal'], ['A3', 'A3'], ['A5', 'A5']] };
+const LANDSCAPE: Opt = { k: 'landscape', label: 'Landscape', type: 'check', def: false };
+
+function officeTool(id: string, title: string, desc: string, ic: string, accept: string, keywords: string, opts: Opt[]): ToolDef[] {
+  return [{
+    id, title, desc, group: 'to-pdf', icon: ic, accept, kind: 'office', mode: 'each', action: 'Convert to PDF', keywords, opts,
+    async run(f, v, c) {
+      const { convertToPdf } = await import('./office');
+      const out = await convertToPdf(new File([f.bytes], f.name, { type: f.type }), {
+        onProgress: c.progress, title: base(f.name),
+        ...(v.size ? { pageSize: v.size } : {}), ...(v.landscape ? { landscape: true } : {}),
+        ...(v.fit ? { fitToWidth: true } : {}), ...(v.grid && v.grid !== 'auto' ? { gridlines: v.grid === 'on' } : {}),
+        ...(v.hidden ? { includeHiddenSlides: true } : {}),
+      });
+      return [{ name: `${base(f.name)}.pdf`, bytes: out, type: 'application/pdf' }];
+    },
+  }];
+}
+
 // ---------- catalogue ----------
 
 export const TOOLS: ToolDef[] = [
@@ -242,6 +264,14 @@ export const TOOLS: ToolDef[] = [
       return [{ name: `${base(fs[0].name)}${fs.length > 1 ? ` + ${fs.length - 1}` : ''}.pdf`, bytes: await imagesToPdf(files, v.size, +v.margin), type: 'application/pdf' }];
     },
   },
+
+  ...officeTool('word-to-pdf', 'Word to PDF', 'Convert DOCX documents to PDF with real, selectable text.', 'word', '.docx,.docm,.dotx', 'doc docx office', []),
+  ...officeTool('ppt-to-pdf', 'PowerPoint to PDF', 'Convert PPTX slides to PDF — one page per slide.', 'present', '.pptx,.pptm,.ppsx,.potx', 'pptx slides presentation',
+    [{ k: 'hidden', label: 'Include hidden slides', type: 'check', def: false }]),
+  ...officeTool('excel-to-pdf', 'Excel to PDF', 'Convert XLSX spreadsheets to PDF, split across pages or fitted to width.', 'xlsx', '.xlsx,.xlsm,.xltx', 'xlsx spreadsheet sheet',
+    [PAGE_SIZE, LANDSCAPE, { k: 'fit', label: 'Fit each sheet to the page width', type: 'check', def: false }, { k: 'grid', label: 'Gridlines', type: 'select', def: 'auto', choices: [['auto', 'As the sheet is set up'], ['on', 'Always'], ['off', 'Never']] }]),
+  ...officeTool('html-to-pdf', 'HTML to PDF', 'Convert saved web pages (.html files) to PDF.', 'html', '.html,.htm,.xhtml', 'web page website', [PAGE_SIZE, LANDSCAPE]),
+  ...officeTool('text-to-pdf', 'Text & Markdown to PDF', 'Turn .txt, .md or .csv files into a neatly typeset PDF.', 'md', '.txt,.md,.markdown,.csv,.log', 'txt markdown md notes', [PAGE_SIZE, LANDSCAPE]),
 
   // ===== Convert from PDF =====
   {

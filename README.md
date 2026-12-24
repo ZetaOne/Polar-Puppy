@@ -22,6 +22,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - [Organise, merge & split pages](#organise-merge--split-pages)
 - [Search, regex & the command palette](#search-regex--the-command-palette)
 - [Views: tabs, split view, spreads, themes & presentation](#views-tabs-split-view-spreads-themes--presentation)
+- [The PDF tools page: a whole PDF suite, offline](#the-pdf-tools-page-a-whole-pdf-suite-offline)
 - [PDF tools: numbers, watermarks, crop, compress, OCR, compare](#pdf-tools-numbers-watermarks-crop-compress-ocr-compare)
 - [Your library & global search](#your-library--global-search)
 - [Where your work is saved](#where-your-work-is-saved)
@@ -35,6 +36,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - **It never touches your original.** When you start editing, it creates a folder holding a copy of the file, your annotations, your notes and saved versions. You can undo anything, or restore an earlier version.
 - **It's a notebook too.** Start a notebook on ruled, double-lined, four-line, grid, dotted, music or Cornell paper and write with a pen or stylus, Xournal++-style.
 - **It's a real editor, not just a viewer.** You can fill forms, sign, stamp, edit text, truly redact, organise pages, merge, split, crop, number pages, compress, password-protect, OCR scans, and compare versions.
+- **It's a full PDF suite too.** The **PDF tools** page has more than 30 tools, the kind online PDF sites offer: convert to and from Word, Excel and PowerPoint, scan with your phone's camera, create fillable forms, PDF/A, repair, unlock and more. Every tool runs on many files at once, and nothing is uploaded.
 - **It's private and offline.** It is a static web page with no server. A service worker lets it run offline once it has loaded.
 - **Your reading follows you.** You can sign in with Google to sync your library, highlights and notes across devices through a private folder in your own Google Drive. You can also keep a backup file without signing in.
 
@@ -151,6 +153,36 @@ Press **O**, or use **Organise pages** in the Pages tab.
 - **Light/dark theme (D)** and **page tint (I)**: night (inverted), sepia, or a custom colour.
 - **Presentation mode (F5)**: full screen, one page at a time, controlled with the arrow keys or a clicker.
 - **Read aloud**: reads from the current page with your system voices, highlighting each word as it is spoken.
+
+## The PDF tools page: a whole PDF suite, offline
+
+<p align="center"><img src="docs/img/tools.png" width="860" alt="The PDF tools page: a grid of tools grouped into Organise, Optimise, Convert and more"></p>
+
+Click **PDF tools** on the home screen (or a quick chip under it, or *More → All PDF tools with this file* in the reader). Pick a tool, drop in one file or fifty, choose options and run. Everything happens in your browser: files are never uploaded.
+
+| Group | Tools |
+|---|---|
+| **Organise** | Merge · Split (by ranges, every N pages, every page) · Remove pages · Extract pages · Organise visually · Rotate · **Scan to PDF** |
+| **Optimise** | Compress · **Repair** damaged files · OCR (make scans searchable) |
+| **Convert to PDF** | JPG/PNG to PDF · **Word to PDF** · **PowerPoint to PDF** · **Excel to PDF** · **HTML to PDF** (saved pages) · **Text & Markdown to PDF** |
+| **Convert from PDF** | **PDF to Word** (.docx) · **PDF to Excel** (.xlsx) · **PDF to PowerPoint** (.pptx) · **PDF to Markdown** · PDF to JPG/PNG · **Extract images** · PDF to text · **PDF to PDF/A** |
+| **Edit** | Page numbers & headers · Text or **image watermark** · Crop · Edit · **Create a fillable form** · **Flatten** · Edit properties |
+| **Security** | **Unlock** · Protect with a password · Sign · Redact · Compare · **Remove hidden data** |
+
+- **Batch by default.** Every tool takes any number of files. Results can be downloaded one by one or as a single **.zip**, saved straight into a folder, opened in the reader, or passed on with **Continue with…** to another tool.
+- **Workflows.** Save a chain of tools with their settings, for example *Rotate → Compress → Add page numbers*, and run it on a whole folder of PDFs in one go.
+- **Password-protected PDFs** are recognised: Polar Puppy asks for the password once and unlocks the file before running the tool.
+
+**Highlights:**
+
+- **PDF to Word / Excel / PowerPoint / Markdown.** The page is analysed for reading order (columns), headings, lists, tables (with or without ruling lines) and pictures. Word gets real headings, lists and tables. Excel gets each table as a sheet, with numbers stored as numbers. PowerPoint gets either exact pictures of the pages or editable text boxes and tables.
+- **Word, PowerPoint, Excel and HTML to PDF**, with no server and no LibreOffice. Documents are laid out in a sandboxed hidden frame using metric-compatible open fonts: Liberation for Arial, Times and Courier, Carlito for Calibri, Caladea for Cambria, and Noto as a fallback. Each line, box, table and picture is then written to the PDF, so the text stays real and selectable. Word keeps styles, lists, tables, images, headers and footers with page numbers. Excel keeps number formats, fills, borders and merged cells, and wide sheets are split into bands or fitted to the width. PowerPoint keeps text boxes, shapes, pictures, tables and master layouts. Charts, SmartArt and equations aren't drawn. Legacy .doc/.xls/.ppt files need to be saved as .docx/.xlsx/.pptx first.
+- **Scan to PDF.** Use your phone's camera (or photos). The page edges are found automatically and can be adjusted with draggable corners. Pages are straightened and cleaned up with *Enhanced*, *Greyscale* or *Black & white* (which copes with shadows). Tick *Make searchable* to run OCR straight after.
+- **Create a fillable form.** Add text fields, checkboxes, radio groups, dropdowns, list boxes, date and signature fields, or press **Detect fields** to find blanks, boxes and empty table cells automatically. The result is a standard fillable PDF form.
+- **PDF/A-2b** for archiving. It adds an sRGB output intent and XMP metadata, and removes scripts and attachments. Pages whose fonts aren't embedded are converted to images, with the text kept as an invisible searchable layer. Output passes the veraPDF validator.
+- **Repair** rebuilds a broken cross-reference table, scanning the file for objects if needed. **Extract images** saves embedded JPEGs byte for byte and decodes the rest to PNG.
+
+**Not included, because they need a server or an AI service:** converting a web page from its address (browsers can't fetch other sites; saved HTML files work), requesting signatures from other people, and AI summaries or translation.
 
 ## PDF tools: numbers, watermarks, crop, compress, OCR, compare
 
@@ -304,6 +336,10 @@ Source map:
 | `src/storage.ts`, `src/library.ts` | Folders, IndexedDB, file identity |
 | `src/sync.ts`, `src/syncdata.ts`, `src/gdrive.ts`, `src/syncui.ts` | Google Drive sync (three-way merge), backup & restore |
 | `src/paper.ts`, `src/notebookui.ts` | Notebook paper (ruled, double-lined, grid…) and the *New notebook* dialog |
+| `src/suite/hub.ts`, `src/suite/tools.ts`, `src/suite/ops.ts` | PDF tools page, tool catalogue, batch runner, workflows; merge/split/repair/unlock/PDF-A/extract images |
+| `src/suite/convert/` | PDF → Word, Excel, PowerPoint, Markdown (layout analysis + OOXML writers) |
+| `src/suite/scan/` | Scan to PDF: page detection, perspective correction, filters (in a Worker) |
+| `src/suite/forms/` | Form designer and field detection |
 | `src/mascot3d.ts` | 3-D mascot (three.js) |
 | `public/sw.js` | Offline cache |
 
@@ -319,4 +355,4 @@ The build uses relative paths, so it works under any repository name. To build i
 
 ## License
 
-Polar Puppy's own code is MIT-licensed. PDFium, EmbedPDF, pdf-lib, tesseract.js and three.js are used under their own permissive licenses (BSD-3 / Apache-2.0 / MIT).
+Polar Puppy's own code is MIT-licensed. PDFium, EmbedPDF, pdf-lib, fontkit, fflate, docx-preview, tesseract.js and three.js are used under their own permissive licenses (BSD-3 / Apache-2.0 / MIT). The fonts in `public/fonts/` (Liberation, Carlito, Caladea, Noto) are under the SIL Open Font License 1.1; see `public/fonts/LICENSES.md`.
