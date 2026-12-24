@@ -156,7 +156,7 @@ Press **O**, or use **Organise pages** in the Pages tab.
 
 ## PDF Tools: a complete PDF suite, offline
 
-<p align="center"><img src="docs/img/tools.png" width="860" alt="PDF Tools: a banner with a polar bear fixing a PDF on a glacier, then the tools grouped into Organise, Optimise, Convert and more"></p>
+<p align="center"><img src="docs/img/tools.png" width="860" alt="PDF Tools: a banner with a 3-D polar bear chipping at an iceberg with an ice hammer, then the tools grouped into Organise, Optimise, Convert and more"></p>
 
 Click **PDF Tools** on the home screen (or a quick chip under it, or *More → PDF Tools with this file* in the reader). Pick a tool, drop in one file or fifty, choose options and run. Everything happens in your browser: files are never uploaded.
 

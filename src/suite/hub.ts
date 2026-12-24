@@ -44,7 +44,7 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
       h('div', { class: 'suite-title' }, icon('tools', 20), crumbs),
       h('div', { class: 'grow' }),
       h('button', { class: 'icon-btn', type: 'button', title: 'Close PDF Tools', 'aria-label': 'Close PDF Tools', onclick: close }, icon('x'))),
-    body);
+    frost(), body);
   document.body.append(root);
   root.focus();
 
@@ -60,10 +60,13 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
   function hero(): HTMLElement {
     const flakes = Array.from({ length: 18 }, (_, i) => h('i', { style: `--x:${(i * 53) % 100}%;--d:${6 + ((i * 7) % 7)}s;--o:${-((i * 13) % 9)}s;--s:${3 + (i % 4)}px` }));
     const count = TOOLS.filter((t) => available(t, host)).length;
+    // the static drawing shows at once; the 3-D bear replaces it when three.js has loaded
+    const art = h('img', { src: bear, alt: '', class: 'den-bear' });
+    import('./toolsbear3d').then((m) => art.isConnected && m.mountToolsBear(art)).catch(() => {});
     return h('section', { class: 'den-hero' },
       h('div', { class: 'aurora', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
       h('div', { class: 'snow', 'aria-hidden': 'true' }, ...flakes),
-      h('img', { src: bear, alt: '', class: 'den-bear' }),
+      art,
       h('div', { class: 'den-text' },
         h('h1', null, 'PDF Tools'),
         h('p', null, `${count} tools for working with PDFs. Process one file or many at once. Everything runs on this device; nothing is uploaded.`),
@@ -462,4 +465,14 @@ async function saveToFolder(outs: OutFile[], blobs: Blob[]) {
     const w = await fh.createWritable(); await w.write(blobs[i]); await w.close();
   }
   toast(`Saved ${outs.length} files to “${dir.name}”.`, 'ok', 5000);
+}
+
+/** Snowflakes and ice rings drifting in the page's empty side margins (hidden when there is no margin). */
+function frost(): HTMLElement {
+  const side = (k: number) => h('div', { class: `frost-col frost-${k ? 'r' : 'l'}` }, ...Array.from({ length: 11 }, (_, i) => {
+    const n = i + k * 11;
+    const style = `--x:${8 + ((n * 37) % 80)}%;--y:${3 + ((i * 89) / 11) + ((n * 13) % 5)}%;--sz:${[16, 22, 30, 40, 54][n % 5]}px;--dur:${14 + (n % 7) * 3}s;--del:${-((n * 7) % 13)}s;--rot:${(n % 2 ? 1 : -1) * (90 + (n % 4) * 45)}deg`;
+    return n % 3 === 1 ? h('span', { class: 'ring', style }) : h('span', { class: 'flake', style }, icon('snowflake', 24));
+  }));
+  return h('div', { class: 'frost', 'aria-hidden': 'true' }, side(0), side(1));
 }
