@@ -9,7 +9,7 @@ import {
   Command, Columns2, Presentation, Volume2, Pause, Play, Square, Shapes, Plus, Crop, Hash, Info, History, ScanText, GitCompare, Images,
   Lock, Sheet, Quote, Share2, Tag, ArrowRight, BookOpen, Clock, Palette, Layers,
   Cloud, CloudOff, CloudUpload, CloudDownload, RefreshCw, LogOut, DatabaseBackup, ArchiveRestore, CloudCheck, CloudAlert,
-  Wrench, FileType, Camera, LockOpen, ShieldCheck, Archive, FileImage, Droplet, Workflow, Upload, FileCode, FileSpreadsheet, FilePen, Package, FileCheck, FileScan, FileX, type IconNode,
+  Wrench, FileType, Camera, LockOpen, ShieldCheck, Archive, FileImage, Droplet, Workflow, Upload, FileCode, FileSpreadsheet, FilePen, Package, FileCheck, FileScan, FileX, Snowflake, PawPrint, MountainSnow, Fish, Tent, Sparkles, Wind, Feather, type IconNode,
 } from 'lucide';
 
 const ICONS: Record<string, IconNode> = {
@@ -31,7 +31,8 @@ const ICONS: Record<string, IconNode> = {
   backup: DatabaseBackup, restore: ArchiveRestore, cloudOk: CloudCheck, cloudAlert: CloudAlert,
   tools: Wrench, word: FileType, camera: Camera, unlock: LockOpen, shield: ShieldCheck, archive: Archive, fileImage: FileImage,
   droplet: Droplet, workflow: Workflow, upload: Upload, html: FileCode, xlsx: FileSpreadsheet, filePen: FilePen, zip: Package,
-  pdfa: FileCheck, scan: FileScan, fileX: FileX,
+  pdfa: FileCheck, scan: FileScan, fileX: FileX, snowflake: Snowflake, paw: PawPrint, mountain: MountainSnow, fish: Fish, tent: Tent,
+  sparkles: Sparkles, wind: Wind, feather: Feather,
 };
 
 export function icon(name: keyof typeof ICONS | string, size = 18): SVGElement {

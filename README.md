@@ -22,7 +22,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - [Organise, merge & split pages](#organise-merge--split-pages)
 - [Search, regex & the command palette](#search-regex--the-command-palette)
 - [Views: tabs, split view, spreads, themes & presentation](#views-tabs-split-view-spreads-themes--presentation)
-- [The PDF tools page: a whole PDF suite, offline](#the-pdf-tools-page-a-whole-pdf-suite-offline)
+- [Puppy's PDF workshop: a whole PDF suite, offline](#puppys-pdf-workshop-a-whole-pdf-suite-offline)
 - [PDF tools: numbers, watermarks, crop, compress, OCR, compare](#pdf-tools-numbers-watermarks-crop-compress-ocr-compare)
 - [Your library & global search](#your-library--global-search)
 - [Where your work is saved](#where-your-work-is-saved)
@@ -36,7 +36,7 @@ Rendering, text extraction, search, forms, redaction and PDF writing are done by
 - **It never touches your original.** When you start editing, it creates a folder holding a copy of the file, your annotations, your notes and saved versions. You can undo anything, or restore an earlier version.
 - **It's a notebook too.** Start a notebook on ruled, double-lined, four-line, grid, dotted, music or Cornell paper and write with a pen or stylus, Xournal++-style.
 - **It's a real editor, not just a viewer.** You can fill forms, sign, stamp, edit text, truly redact, organise pages, merge, split, crop, number pages, compress, password-protect, OCR scans, and compare versions.
-- **It's a full PDF suite too.** The **PDF tools** page has more than 30 tools, the kind online PDF sites offer: convert to and from Word, Excel and PowerPoint, scan with your phone's camera, create fillable forms, PDF/A, repair, unlock and more. Every tool runs on many files at once, and nothing is uploaded.
+- **It's a full PDF suite too.** **Puppy's PDF workshop** has more than 30 tools, the kind online PDF sites offer: convert to and from Word, Excel and PowerPoint, scan with your phone's camera, create fillable forms, PDF/A, repair, unlock and more. Every tool runs on many files at once, and nothing is uploaded.
 - **It's private and offline.** It is a static web page with no server. A service worker lets it run offline once it has loaded.
 - **Your reading follows you.** You can sign in with Google to sync your library, highlights and notes across devices through a private folder in your own Google Drive. You can also keep a backup file without signing in.
 
@@ -154,23 +154,23 @@ Press **O**, or use **Organise pages** in the Pages tab.
 - **Presentation mode (F5)**: full screen, one page at a time, controlled with the arrow keys or a clicker.
 - **Read aloud**: reads from the current page with your system voices, highlighting each word as it is spoken.
 
-## The PDF tools page: a whole PDF suite, offline
+## Puppy's PDF workshop: a whole PDF suite, offline
 
-<p align="center"><img src="docs/img/tools.png" width="860" alt="The PDF tools page: a grid of tools grouped into Organise, Optimise, Convert and more"></p>
+<p align="center"><img src="docs/img/tools.png" width="860" alt="Puppy's PDF workshop: a night-sky banner with an aurora and the cub, then the tools grouped on ice floes"></p>
 
-Click **PDF tools** on the home screen (or a quick chip under it, or *More → All PDF tools with this file* in the reader). Pick a tool, drop in one file or fifty, choose options and run. Everything happens in your browser: files are never uploaded.
+Click the shiny **PDF workshop** button on the home screen (or a quick chip under it, or *More → PDF workshop with this file* in the reader). Pick a tool, drop in one file or fifty, choose options and run. Everything happens in your browser: files are never uploaded.
 
-| Group | Tools |
+| Floe | Tools |
 |---|---|
-| **Organise** | Merge · Split (by ranges, every N pages, every page) · Remove pages · Extract pages · Organise visually · Rotate · **Scan to PDF** |
-| **Optimise** | Compress · **Repair** damaged files · OCR (make scans searchable) |
-| **Convert to PDF** | JPG/PNG to PDF · **Word to PDF** · **PowerPoint to PDF** · **Excel to PDF** · **HTML to PDF** (saved pages) · **Text & Markdown to PDF** |
-| **Convert from PDF** | **PDF to Word** (.docx) · **PDF to Excel** (.xlsx) · **PDF to PowerPoint** (.pptx) · **PDF to Markdown** · PDF to JPG/PNG · **Extract images** · PDF to text · **PDF to PDF/A** |
-| **Edit** | Page numbers & headers · Text or **image watermark** · Crop · Edit · **Create a fillable form** · **Flatten** · Edit properties |
-| **Security** | **Unlock** · Protect with a password · Sign · Redact · Compare · **Remove hidden data** |
+| **Herd the pages** (organise) | Merge · Split (by ranges, every N pages, every page) · Remove pages · Extract pages · Organise visually · Rotate · **Scan to PDF** |
+| **Lighten the sled** (optimise) | Compress · **Repair** damaged files · OCR (make scans searchable) |
+| **Into the den** (to PDF) | JPG/PNG to PDF · **Word to PDF** · **PowerPoint to PDF** · **Excel to PDF** · **HTML to PDF** (saved pages) · **Text & Markdown to PDF** |
+| **Out on the ice** (from PDF) | **PDF to Word** (.docx) · **PDF to Excel** (.xlsx) · **PDF to PowerPoint** (.pptx) · **PDF to Markdown** · PDF to JPG/PNG · **Extract images** · PDF to text · **PDF to PDF/A** |
+| **Paw prints** (edit) | Page numbers & headers · Text or **image watermark** · Crop · Edit · **Create a fillable form** · **Flatten** · Edit properties |
+| **Snow fort** (security) | **Unlock** · Protect with a password · Sign · Redact · Compare · **Remove hidden data** |
 
 - **Batch by default.** Every tool takes any number of files. Results can be downloaded one by one or as a single **.zip**, saved straight into a folder, opened in the reader, or passed on with **Continue with…** to another tool.
-- **Workflows.** Save a chain of tools with their settings, for example *Rotate → Compress → Add page numbers*, and run it on a whole folder of PDFs in one go.
+- **Workflows (sled routes).** Save a chain of tools with their settings, for example *Rotate → Compress → Add page numbers*, and run it on a whole folder of PDFs in one go.
 - **Password-protected PDFs** are recognised: Polar Puppy asks for the password once and unlocks the file before running the tool.
 
 **Highlights:**
