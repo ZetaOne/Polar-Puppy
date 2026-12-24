@@ -21,10 +21,10 @@ let current: { close(): void } | null = null;
 /** Open the Tools page, optionally straight into a tool with files already chosen. */
 export function openTools(host: SuiteHost, start?: { tool?: string; files?: File[] }) {
   current?.close();
-  const root = h('div', { class: 'suite', role: 'dialog', 'aria-label': 'PDF tools', tabindex: '-1' });
+  const root = h('div', { class: 'suite', role: 'dialog', 'aria-label': 'PDF Tools', tabindex: '-1' });
   const body = h('div', { class: 'suite-body' });
   const crumbs = h('div', { class: 'suite-crumbs' });
-  const search = h('input', { class: 'suite-search', type: 'search', placeholder: 'What do you need? e.g. “merge”, “word”, “password”', 'aria-label': 'Find a tool' }) as HTMLInputElement;
+  const search = h('input', { class: 'suite-search', type: 'search', placeholder: 'Search tools, e.g. merge, Word, password', 'aria-label': 'Search tools' }) as HTMLInputElement;
   let view: 'grid' | 'tool' = 'grid'; void view;
   let back: (() => void) | null = null;
 
@@ -37,13 +37,13 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
   };
   document.addEventListener('keydown', onKey, true);
 
-  const logo = `${new URL('logo.svg', document.baseURI).href}`;
+  const bear = new URL('tools-bear.svg', document.baseURI).href;
   root.append(
     h('header', { class: 'suite-top' },
       h('button', { class: 'icon-btn', type: 'button', title: 'Back', 'aria-label': 'Back', onclick: () => (back ? back() : close()) }, icon('back')),
-      h('div', { class: 'suite-title' }, h('img', { src: logo, alt: '', class: 'suite-logo' }), crumbs),
+      h('div', { class: 'suite-title' }, icon('tools', 20), crumbs),
       h('div', { class: 'grow' }),
-      h('button', { class: 'icon-btn', type: 'button', title: 'Close the workshop', 'aria-label': 'Close the workshop', onclick: close }, icon('x'))),
+      h('button', { class: 'icon-btn', type: 'button', title: 'Close PDF Tools', 'aria-label': 'Close PDF Tools', onclick: close }, icon('x'))),
     body);
   document.body.append(root);
   root.focus();
@@ -53,20 +53,20 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
   // ---------- Grid ----------
   function showGrid() {
     view = 'grid'; back = null;
-    crumbs.replaceChildren(h('h2', null, 'Puppy’s workshop'));
+    crumbs.replaceChildren(h('h2', null, 'PDF Tools'));
     renderGrid();
   }
-  /** Night-sky banner with an aurora, falling snow, the cub and the search box. */
+  /** Night-sky banner with an aurora, falling snow, the polar bear at work, and the search box. */
   function hero(): HTMLElement {
     const flakes = Array.from({ length: 18 }, (_, i) => h('i', { style: `--x:${(i * 53) % 100}%;--d:${6 + ((i * 7) % 7)}s;--o:${-((i * 13) % 9)}s;--s:${3 + (i % 4)}px` }));
     const count = TOOLS.filter((t) => available(t, host)).length;
     return h('section', { class: 'den-hero' },
       h('div', { class: 'aurora', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
       h('div', { class: 'snow', 'aria-hidden': 'true' }, ...flakes),
-      h('img', { src: logo, alt: '', class: 'den-cub' }),
+      h('img', { src: bear, alt: '', class: 'den-bear' }),
       h('div', { class: 'den-text' },
-        h('h1', null, 'Puppy’s PDF workshop'),
-        h('p', null, `${count} tools that run right here, on your own ice floe. Drop in one file or a whole sled-load — nothing is ever uploaded.`),
+        h('h1', null, 'PDF Tools'),
+        h('p', null, `${count} tools for working with PDFs. Process one file or many at once. Everything runs on this device; nothing is uploaded.`),
         h('label', { class: 'den-search' }, icon('search', 18), search)));
   }
   function renderGrid(keepHero = false) {
@@ -77,20 +77,20 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
     const sections: HTMLElement[] = [];
     if (pending.length && !q) sections.push(h('p', { class: 'suite-pending' }, icon('pdf', 16), `Pick a tool to use with “${pending[0].name}”.`));
     const recent = (JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as string[]).map(byId).filter((t): t is ToolDef => !!t && available(t, host));
-    if (!q && recent.length) sections.push(h('div', { class: 'den-recent' }, h('span', { class: 'muted' }, icon('paw', 15), 'Fetched lately'),
+    if (!q && recent.length) sections.push(h('div', { class: 'den-recent' }, h('span', { class: 'muted' }, icon('history', 15), 'Recently used'),
       ...recent.slice(0, 6).map((t) => h('button', { class: `qt-chip g-${t.group}`, type: 'button', onclick: () => showTool(t) }, icon(t.icon, 15), t.title))));
-    for (const [g, name, plain, ic, blurb] of GROUPS) {
+    for (const [g, name, ic, blurb] of GROUPS) {
       const list = TOOLS.filter((t) => t.group === g && available(t, host) && match(t));
       if (!list.length) continue;
       sections.push(h('section', { class: `floe g-${g}` },
         h('header', { class: 'floe-head' }, h('span', { class: 'floe-ic' }, icon(ic, 20)),
-          h('div', null, h('h3', null, name, h('small', null, plain)), h('p', { class: 'muted' }, blurb))),
+          h('div', null, h('h3', null, name), h('p', { class: 'muted' }, blurb))),
         h('div', { class: 'tile-grid' }, ...list.map(tile))));
     }
     const wfs = loadWorkflows().filter((w) => !q || w.name.toLowerCase().includes(q));
     if (!q || wfs.length) sections.push(h('section', { class: 'floe g-wf' },
       h('header', { class: 'floe-head' }, h('span', { class: 'floe-ic' }, icon('workflow', 20)),
-        h('div', null, h('h3', null, 'Sled routes', h('small', null, 'Workflows')),
+        h('div', null, h('h3', null, 'Workflows'),
           h('p', { class: 'muted' }, 'Save a chain of tools — say Rotate → Compress → Add page numbers — and run it on any number of files in one go.'))),
       h('div', { class: 'tile-grid' },
         ...wfs.map((w) => h('div', { class: 'tile g-wf wf' },
@@ -101,7 +101,7 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
             h('button', { class: 'link', type: 'button', onclick: () => editWorkflow(w) }, 'Edit'),
             h('button', { class: 'link', type: 'button', onclick: () => { if (confirm(`Delete the workflow “${w.name}”?`)) { saveWorkflows(loadWorkflows().filter((x) => x.id !== w.id)); renderGrid(); } } }, 'Delete')))),
         h('button', { class: 'tile g-new', type: 'button', onclick: () => editWorkflow(null) },
-          h('span', { class: 'tool-ic' }, icon('plus', 20)), h('span', { class: 'tile-text' }, h('strong', null, 'New sled route'), h('span', { class: 'muted' }, 'Chain tools and save them for later.'))))));
+          h('span', { class: 'tool-ic' }, icon('plus', 20)), h('span', { class: 'tile-text' }, h('strong', null, 'New workflow'), h('span', { class: 'muted' }, 'Chain tools and save them for later.'))))));
     if (q && !sections.some((x) => x.classList.contains('floe') && !x.classList.contains('g-wf'))) sections.unshift(h('p', { class: 'muted suite-empty' }, `No tool matches “${search.value}”. Try “word”, “merge” or “password”.`));
     sections.push(h('p', { class: 'muted small suite-foot' }, icon('snowflake', 14), 'Everything runs in this browser. Your files never leave your computer.'));
     const wrap = body.querySelector<HTMLElement>('.suite-grid-wrap');
@@ -130,7 +130,7 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
 
   function openRunner(spec: RunSpec, initial: File[]) {
     view = 'tool'; back = showGrid;
-    crumbs.replaceChildren(h('button', { class: 'link', type: 'button', onclick: showGrid }, 'Workshop'), h('span', { class: 'muted' }, ' / '), h('h2', null, spec.title));
+    crumbs.replaceChildren(h('button', { class: 'link', type: 'button', onclick: showGrid }, 'PDF Tools'), h('span', { class: 'muted' }, ' / '), h('h2', null, spec.title));
     const files: File[] = [];
     const first = spec.steps[0].tool;
     const fileList = h('ol', { class: 'suite-files' });
@@ -275,7 +275,7 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
       const pdfOuts = outs.filter((o) => o.type === 'application/pdf');
       results.replaceChildren(...[
         outs.length ? h('div', { class: 'suite-done' },
-          h('div', { class: 'row between wrap' }, h('h3', null, icon('paw', 18), outs.length === 1 ? 'Fetched! Your file is ready' : `Fetched! ${outs.length} files ready`, h('span', { class: 'muted small' }, ` · ${fmtSize(total)}`)),
+          h('div', { class: 'row between wrap' }, h('h3', null, icon('selectAll', 18), outs.length === 1 ? 'Your file is ready' : `${outs.length} files ready`, h('span', { class: 'muted small' }, ` · ${fmtSize(total)}`)),
             h('div', { class: 'row wrap' },
               outs.length > 1 ? h('button', { class: 'primary', type: 'button', onclick: () => saveAll(outs, blobs, spec.title) }, icon('zip', 16), 'Download all (.zip)') : h('button', { class: 'primary', type: 'button', onclick: () => download(blobs[0], outs[0].name) }, icon('download', 16), 'Download'),
               outs.length > 1 && 'showDirectoryPicker' in window ? h('button', { class: 'ghost', type: 'button', onclick: () => saveToFolder(outs, blobs) }, icon('folder', 16), 'Save to folder…') : null,

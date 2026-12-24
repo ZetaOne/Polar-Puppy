@@ -5,7 +5,6 @@
 .suite-crumbs { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .suite-crumbs h2 { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
 .suite-crumbs .link { font-size: 15px; }
-.suite-logo { width: 30px; height: 30px; flex: none; }
 .suite-search { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; outline: none; }
 .suite-search::placeholder { color: rgba(225, 238, 255, .62); }
 .suite-body { flex: 1; overflow: auto; }
@@ -31,7 +30,7 @@
 .den-hero .snow i { position: absolute; top: -8px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: .75;
   animation: snowfall var(--d) linear var(--o) infinite; }
 @keyframes snowfall { to { transform: translate(18px, 260px); opacity: 0; } }
-.den-cub { width: clamp(78px, 11vw, 120px); height: auto; flex: none; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .35)); animation: bob 3.6s ease-in-out infinite; }
+.den-bear { width: clamp(150px, 20vw, 230px); height: auto; flex: none; margin: -8px 0 -14px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35)); }
 .den-text { flex: 1; min-width: 0; }
 .den-text h1 { margin: 0 0 6px; font-size: clamp(22px, 3vw, 32px); letter-spacing: -.02em; background: linear-gradient(90deg, #ffffff, #c5f6fa 40%, #d0bfff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .den-text p { margin: 0 0 14px; color: rgba(225, 238, 255, .82); max-width: 62ch; }
@@ -50,8 +49,7 @@
 .floe-ic { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; color: #fff; background: var(--g);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--g) 40%, transparent); }
 :root[data-theme="dark"] .floe-ic { color: #0b1a2c; }
-.floe-head h3 { margin: 1px 0 2px; font-size: 17px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-.floe-head h3 small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--g); }
+.floe-head h3 { margin: 1px 0 2px; font-size: 17px; }
 .floe-head p { margin: 0; font-size: 13px; }
 .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 8px; }
 .tile { display: flex; align-items: flex-start; gap: 11px; padding: 10px 12px; text-align: left; border-radius: 14px; cursor: pointer; color: var(--text);
@@ -70,7 +68,7 @@
 .wf-acts { display: flex; gap: 14px; padding: 0 12px 10px 59px; }
 .suite-empty { text-align: center; margin: 10px 0 0; }
 .suite-foot { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; }
-@media (prefers-reduced-motion: reduce) { .den-hero .aurora span, .den-hero .snow i, .den-cub { animation: none; } .den-hero .snow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .den-hero .aurora span, .den-hero .snow i { animation: none; } .den-hero .snow { display: none; } }
 
 .suite-tool { max-width: 860px; margin: 0 auto; padding: 18px clamp(12px, 3vw, 28px) 48px; display: flex; flex-direction: column; gap: 16px; }
 .suite-tool.over { outline: 3px dashed var(--g, var(--focus)); outline-offset: -8px; border-radius: 16px; }
@@ -137,7 +135,7 @@
   .den-hero { flex-direction: column; text-align: center; padding: 18px 14px; }
   .den-text p { margin-inline: auto; }
   .den-search { margin-inline: auto; }
-  .den-cub { width: 72px; }
+  .den-bear { width: 170px; margin: -6px 0 -10px; }
   .suite-tool-head h2 { font-size: 18px; }
   .tool-ic.big { width: 44px; height: 44px; }
   .suite-files .f-size { display: none; }

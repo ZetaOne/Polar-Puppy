@@ -1502,7 +1502,7 @@ async function renderHome() {
         h('div', { class: 'hero-actions' },
           h('button', { class: 'primary big', onclick: () => pickFile() }, icon('open'), 'Open PDF'),
           h('button', { class: 'ghost big', onclick: () => newNotebookDialog(createNotebook), title: 'A notebook to write in: ruled, double-lined, grid, dotted, music or Cornell paper' }, icon('notebook'), 'New notebook'),
-          h('button', { class: 'big shiny', onclick: () => openToolsPage(), title: 'Merge, split, compress, convert, scan, sign, protect and more — all offline' }, icon('sparkles'), 'PDF workshop', h('span', { class: 'new' }, 'new')),
+          h('button', { class: 'big shiny', onclick: () => openToolsPage(), title: 'Merge, split, compress, convert, scan, sign, protect and more. Works offline.' }, icon('tools'), 'PDF Tools', h('span', { class: 'new' }, 'new')),
           h('span', { class: 'hint' }, `or drop files anywhere · ${modKey}+O`)),
         h('div', { class: 'quick-tools' }, ...QUICK_TOOLS.map(([id, ic, label]) => h('button', { class: 'qt-chip', type: 'button', onclick: () => openToolsPage(id) }, icon(ic, 15), label)),
           h('button', { class: 'qt-chip more', type: 'button', onclick: () => openToolsPage() }, 'All tools', icon('right', 15))))),
@@ -1744,7 +1744,7 @@ function showMoreMenu(anchor: HTMLElement) {
       try { const bytes = await buildFor(s); suiteHost.designForm!(new File([bytes], s.entry.name, { type: 'application/pdf' })); }
       catch (e) { toast((e as Error).message, 'error'); }
     }),
-    menuItem('tools', 'PDF workshop with this file…', async () => {
+    menuItem('tools', 'PDF Tools with this file…', async () => {
       closePopover();
       try { const bytes = await buildFor(s); openToolsPage(undefined, [new File([bytes], s.entry.name.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' })]); }
       catch (e) { toast((e as Error).message, 'error'); }
@@ -2355,7 +2355,7 @@ function commands(): Command[] {
     { id: 'nb.add', group: 'Notebook', label: 'Add page at the end', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'insert', at: S.doc.pageCount }) },
     { id: 'nb.insert', group: 'Notebook', label: 'Insert page after this one', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'insert', at: S.viewer.current + 1 }) },
     { id: 'nb.delete', group: 'Notebook', label: 'Delete this page', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'delete', at: S.viewer.current }) },
-    { id: 'app.tools', group: 'App', label: 'PDF workshop (all tools)…', run: () => openToolsPage() },
+    { id: 'app.tools', group: 'App', label: 'PDF Tools…', run: () => openToolsPage() },
     ...TOOLS.filter((t) => !t.needs || (t.needs === 'scan' ? suiteHost.scan : suiteHost.designForm)).map((t) => ({ id: `tool.${t.id}`, group: 'Tools', label: `${t.title}…`, run: () => openToolsPage(t.id) })),
     { id: 'app.merge', group: 'App', label: 'Merge PDFs…', run: () => mergeFromHome() },
     { id: 'app.images', group: 'App', label: 'Images to PDF…', run: () => T.imagesToPdfDialog(toolsHost) },

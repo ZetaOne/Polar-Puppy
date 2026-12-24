@@ -4,14 +4,14 @@
 import type { Engine } from '../engine';
 
 export type Group = 'organize' | 'optimize' | 'to-pdf' | 'from-pdf' | 'edit' | 'security';
-/** [id, themed name, plain name, icon, one-line blurb] — the themed name is the heading, the plain one sits under it. */
-export const GROUPS: [Group, string, string, string, string][] = [
-  ['organize', 'Herd the pages', 'Organise', 'paw', 'Merge, split, reorder and rotate — or scan new pages in.'],
-  ['optimize', 'Lighten the sled', 'Optimise', 'wind', 'Smaller files, mended files, searchable scans.'],
-  ['to-pdf', 'Into the den', 'Convert to PDF', 'tent', 'Word, PowerPoint, Excel, web pages, text and photos become PDFs.'],
-  ['from-pdf', 'Out on the ice', 'Convert from PDF', 'fish', 'Get Word, Excel, PowerPoint, Markdown, images or an archive copy back out.'],
-  ['edit', 'Paw prints', 'Edit', 'feather', 'Numbers, watermarks, cropping, forms and more.'],
-  ['security', 'Snow fort', 'Security', 'snowflake', 'Lock, unlock, sign, redact, compare and clean.'],
+/** [id, name, icon, one-line description] */
+export const GROUPS: [Group, string, string, string][] = [
+  ['organize', 'Organise', 'organise', 'Combine, split, reorder and rotate pages, or scan new ones.'],
+  ['optimize', 'Optimise', 'zip', 'Reduce file size, repair damaged files and make scans searchable.'],
+  ['to-pdf', 'Convert to PDF', 'pdf', 'Create PDFs from Word, PowerPoint, Excel, HTML, text and images.'],
+  ['from-pdf', 'Convert from PDF', 'extract', 'Export to Word, Excel, PowerPoint, Markdown, images or PDF/A.'],
+  ['edit', 'Edit', 'filePen', 'Page numbers, watermarks, cropping, forms and document properties.'],
+  ['security', 'Security', 'shield', 'Protect, unlock, sign, redact, compare and remove hidden data.'],
 ];
 
 type Show = (v: Vals) => boolean;
