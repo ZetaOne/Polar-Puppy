@@ -32,7 +32,7 @@ export interface SuiteHost {
   organise(files: File[]): Promise<void>;
   compare(a: File, b: File): Promise<void>;
   askPassword(name: string, wrong: boolean): Promise<string | null>;
-  scan?(onPdf: (file: File) => void): void;
+  scan?(): void;
   designForm?(file: File): void;
 }
 

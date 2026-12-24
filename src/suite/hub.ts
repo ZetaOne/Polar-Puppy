@@ -95,7 +95,7 @@ export function openTools(host: SuiteHost, start?: { tool?: string; files?: File
     pending = [];
     const recent = [t.id, ...(JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as string[]).filter((x) => x !== t.id)].slice(0, 8);
     localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
-    if (t.id === 'scan' && host.scan) { host.scan((f) => showTool(byId('ocr')!, [f])); return; }
+    if (t.id === 'scan' && host.scan) { close(); host.scan(); return; }
     openRunner({ title: t.title, icon: t.icon, desc: t.desc, group: t.group, accept: t.accept, kind: t.kind, min: t.min ?? 1, max: t.max, noFiles: t.noFiles, action: t.action ?? 'Run', steps: [{ tool: t, vals: defaults(t) }], editable: true }, files);
   }
   function showWorkflow(w: Workflow, files: File[] = []) {

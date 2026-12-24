@@ -1221,7 +1221,7 @@ async function mergeFromHome(picked?: File[]) {
 
 // ======================= PDF tools page =======================
 
-const QUICK_TOOLS: [string, string, string][] = [['merge', 'merge', 'Merge'], ['split', 'split', 'Split'], ['compress', 'zip', 'Compress'], ['images', 'images', 'JPG to PDF'], ['to-jpg', 'fileImage', 'PDF to JPG'], ['protect', 'lock', 'Protect']];
+const QUICK_TOOLS: [string, string, string][] = [['merge', 'merge', 'Merge'], ['split', 'split', 'Split'], ['compress', 'zip', 'Compress'], ['to-word', 'word', 'PDF to Word'], ['scan', 'camera', 'Scan'], ['protect', 'lock', 'Protect']];
 
 const suiteHost: SuiteHost = {
   engine,
@@ -1238,6 +1238,15 @@ const suiteHost: SuiteHost = {
     const db = await openPdf(await b.arrayBuffer(), b.name); if (!db) { engine.closeDocument(da).toPromise().catch(() => {}); return; }
     const { openCompare } = await import('./compare');
     openCompare(engine, { name: a.name, doc: da }, { name: b.name, doc: db }, () => { for (const d of [da, db]) engine.closeDocument(d).toPromise().catch(() => {}); });
+  },
+  scan() {
+    import('./suite/scan/scanner').then((m) => m.openScanner({
+      onDone: (pdf, name, o) => {
+        const file = new File([pdf.slice().buffer as ArrayBuffer], name, { type: 'application/pdf' });
+        if (o.ocr) openToolsPage('ocr', [file]);
+        else suiteHost.openInReader(file).catch((e) => toast(`Could not open the scan: ${(e as Error).message}`, 'error'));
+      },
+    })).catch((e) => toast(`Could not open the scanner: ${(e as Error).message}`, 'error'));
   },
   designForm(file) {
     void Promise.all([import('./suite/forms'), file.arrayBuffer()]).then(([m, bytes]) => m.openFormDesigner(engine, { bytes, name: file.name }, {
