@@ -1239,6 +1239,11 @@ const suiteHost: SuiteHost = {
     const { openCompare } = await import('./compare');
     openCompare(engine, { name: a.name, doc: da }, { name: b.name, doc: db }, () => { for (const d of [da, db]) engine.closeDocument(d).toPromise().catch(() => {}); });
   },
+  designForm(file) {
+    void Promise.all([import('./suite/forms'), file.arrayBuffer()]).then(([m, bytes]) => m.openFormDesigner(engine, { bytes, name: file.name }, {
+      onSave: (out, name) => orgHost.saveAsNew(name, async () => ({ bytes: out.slice().buffer as ArrayBuffer, anns: [] })),
+    })).catch((e) => toast(`Could not open the form designer: ${(e as Error).message}`, 'error'));
+  },
   askPassword: async (name, wrong) => prompt(wrong ? `Wrong password for “${name}”. Try again:` : `“${name}” is password-protected. Password:`),
 };
 
@@ -1725,6 +1730,11 @@ function showMoreMenu(anchor: HTMLElement) {
     menuItem('ocr', 'Recognise text (OCR)…', () => T.ocrDialog(toolsHost)),
     menuItem('compare', 'Compare with another PDF…', () => T.compareFlow(toolsHost)),
     menuItem('lock', 'Properties & password…', () => T.propertiesDialog(toolsHost)),
+    menuItem('edit', 'Create a fillable form…', async () => {
+      closePopover();
+      try { const bytes = await buildFor(s); suiteHost.designForm!(new File([bytes], s.entry.name, { type: 'application/pdf' })); }
+      catch (e) { toast((e as Error).message, 'error'); }
+    }),
     menuItem('tools', 'All PDF tools with this file…', async () => {
       closePopover();
       try { const bytes = await buildFor(s); openToolsPage(undefined, [new File([bytes], s.entry.name.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' })]); }
