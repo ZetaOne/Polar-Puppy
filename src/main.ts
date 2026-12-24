@@ -31,6 +31,7 @@ import * as Sync from './sync';
 import { syncCard, syncSettings, syncIndicator, backupDialog, importBackupFlow } from './syncui';
 import { PAPERS, SIZES, buildNotebookPdf, paperLabel, type NotebookSpec, type PaperId } from './paper';
 import { newNotebookDialog, type NotebookChoice } from './notebookui';
+import { TOOLS, type SuiteHost } from './suite/tools';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -1207,15 +1208,43 @@ async function organiseCurrent(startWith?: 'split' | 'insert') {
   });
 }
 
-async function mergeFromHome() {
+async function mergeFromHome(picked?: File[]) {
   try {
-    const files = await pickPdfFiles();
+    const files = picked?.length ? picked : await pickPdfFiles();
     if (!files.length) return;
     const sources = await filesToSources(files);
     if (!sources.length) return;
     sources.forEach((s, i) => (s.color = sourceColor(i)));
     await openOrganizer({ title: sources.length > 1 ? `Merge ${sources.length} PDFs` : 'Organise pages', baseName: safeName(sources[0].name), sources, host: orgHost });
   } catch (e) { toast(`Could not open: ${(e as Error).message}`, 'error'); }
+}
+
+// ======================= PDF tools page =======================
+
+const QUICK_TOOLS: [string, string, string][] = [['merge', 'merge', 'Merge'], ['split', 'split', 'Split'], ['compress', 'zip', 'Compress'], ['images', 'images', 'JPG to PDF'], ['to-jpg', 'fileImage', 'PDF to JPG'], ['protect', 'lock', 'Protect']];
+
+const suiteHost: SuiteHost = {
+  engine,
+  async openInReader(file, tool) {
+    const { entry, bytes, notice } = await resolveEntry(file);
+    const open = sessions.find((s) => s.entry.id === entry.id);
+    if (open && open.entry.hash === entry.hash) activate(open); else { if (open) await closeTab(open, false); await openDocument(entry, bytes, notice); }
+    if (tool === 'signature') await placeImage('signature');
+    else if (tool) setTool(tool);
+  },
+  organise: (files) => mergeFromHome(files),
+  async compare(a, b) {
+    const da = await openPdf(await a.arrayBuffer(), a.name); if (!da) return;
+    const db = await openPdf(await b.arrayBuffer(), b.name); if (!db) { engine.closeDocument(da).toPromise().catch(() => {}); return; }
+    const { openCompare } = await import('./compare');
+    openCompare(engine, { name: a.name, doc: da }, { name: b.name, doc: db }, () => { for (const d of [da, db]) engine.closeDocument(d).toPromise().catch(() => {}); });
+  },
+  askPassword: async (name, wrong) => prompt(wrong ? `Wrong password for “${name}”. Try again:` : `“${name}” is password-protected. Password:`),
+};
+
+function openToolsPage(tool?: string, files?: File[]) {
+  closePopover();
+  import('./suite/hub').then((m) => m.openTools(suiteHost, { tool, files })).catch((e) => toast(`Could not open the tools: ${(e as Error).message}`, 'error'));
 }
 
 // ======================= Image tools (picture, signature, stamp) =======================
@@ -1459,9 +1488,10 @@ async function renderHome() {
         h('div', { class: 'hero-actions' },
           h('button', { class: 'primary big', onclick: () => pickFile() }, icon('open'), 'Open PDF'),
           h('button', { class: 'ghost big', onclick: () => newNotebookDialog(createNotebook), title: 'A notebook to write in: ruled, double-lined, grid, dotted, music or Cornell paper' }, icon('notebook'), 'New notebook'),
-          h('button', { class: 'ghost big', onclick: mergeFromHome, title: 'Combine several PDFs, reorder pages, then save as one' }, icon('merge'), 'Merge PDFs'),
-          h('button', { class: 'ghost big', onclick: () => T.imagesToPdfDialog(toolsHost), title: 'Turn photos or scans into a PDF' }, icon('images'), 'Images to PDF'),
-          h('span', { class: 'hint' }, `or drop files anywhere · ${modKey}+O`)))),
+          h('button', { class: 'ghost big', onclick: () => openToolsPage(), title: 'Merge, split, compress, convert, sign, protect and more' }, icon('tools'), 'PDF tools'),
+          h('span', { class: 'hint' }, `or drop files anywhere · ${modKey}+O`)),
+        h('div', { class: 'quick-tools' }, ...QUICK_TOOLS.map(([id, ic, label]) => h('button', { class: 'qt-chip', type: 'button', onclick: () => openToolsPage(id) }, icon(ic, 15), label)),
+          h('button', { class: 'qt-chip more', type: 'button', onclick: () => openToolsPage() }, 'All tools', icon('right', 15))))),
     openDocs,
     h('section', { class: 'gsearch' }, h('div', { class: 'row' }, icon('search'), gq, h('label', { class: 'opt', title: 'Regular expression' }, gRegex, '.*')), gResults),
     folderCard,
@@ -1695,6 +1725,11 @@ function showMoreMenu(anchor: HTMLElement) {
     menuItem('ocr', 'Recognise text (OCR)…', () => T.ocrDialog(toolsHost)),
     menuItem('compare', 'Compare with another PDF…', () => T.compareFlow(toolsHost)),
     menuItem('lock', 'Properties & password…', () => T.propertiesDialog(toolsHost)),
+    menuItem('tools', 'All PDF tools with this file…', async () => {
+      closePopover();
+      try { const bytes = await buildFor(s); openToolsPage(undefined, [new File([bytes], s.entry.name.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' })]); }
+      catch (e) { toast((e as Error).message, 'error'); }
+    }),
     h('hr'),
     sub('View'),
     menuItem('book', 'Single page', () => setLayout('single'), '', s.viewer.layoutMode === 'single'),
@@ -2301,7 +2336,9 @@ function commands(): Command[] {
     { id: 'nb.add', group: 'Notebook', label: 'Add page at the end', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'insert', at: S.doc.pageCount }) },
     { id: 'nb.insert', group: 'Notebook', label: 'Insert page after this one', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'insert', at: S.viewer.current + 1 }) },
     { id: 'nb.delete', group: 'Notebook', label: 'Delete this page', when: () => !!S?.entry.notebook, run: () => S && editNotebook(S, { kind: 'delete', at: S.viewer.current }) },
-    { id: 'app.merge', group: 'App', label: 'Merge PDFs…', run: mergeFromHome },
+    { id: 'app.tools', group: 'App', label: 'PDF tools…', run: () => openToolsPage() },
+    ...TOOLS.filter((t) => !t.needs || (t.needs === 'scan' ? suiteHost.scan : suiteHost.designForm)).map((t) => ({ id: `tool.${t.id}`, group: 'Tools', label: `${t.title}…`, run: () => openToolsPage(t.id) })),
+    { id: 'app.merge', group: 'App', label: 'Merge PDFs…', run: () => mergeFromHome() },
     { id: 'app.images', group: 'App', label: 'Images to PDF…', run: () => T.imagesToPdfDialog(toolsHost) },
     { id: 'app.home', group: 'App', label: 'Library (home)', run: goHome },
     { id: 'app.closeTab', group: 'App', label: 'Close this tab', when: R, run: () => S && closeTab(S) },
