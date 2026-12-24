@@ -60,6 +60,13 @@ export interface ToolDef {
 
 const ops = () => import('./ops');
 const pt = () => import('../pdftools');
+const conv = () => import('./convert');
+const MIME = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+const prog = (c: Ctx) => (d: number, t: number) => c.progress(`Working… ${Math.round((d / Math.max(1, t)) * 100)}%`);
 export const PDF = 'application/pdf,.pdf';
 export const base = (n: string) => n.replace(/\.[^./\\]+$/, '');
 const pdfOut = (f: InFile, suffix: string, bytes: ArrayBuffer | Uint8Array, note?: string): OutFile => ({ name: `${base(f.name)} (${suffix}).pdf`, bytes, type: 'application/pdf', note });
@@ -237,6 +244,54 @@ export const TOOLS: ToolDef[] = [
   },
 
   // ===== Convert from PDF =====
+  {
+    id: 'to-word', title: 'PDF to Word', desc: 'Editable .docx with headings, lists, tables and pictures.', group: 'from-pdf', icon: 'word',
+    accept: PDF, kind: 'pdf', mode: 'each', action: 'Convert to Word', keywords: 'docx doc office',
+    opts: [pages(), { k: 'images', label: 'Include pictures', type: 'check', def: true }],
+    async run(f, v, c) {
+      const { pdfToDocx } = await conv();
+      return withDoc(c, f.bytes, async (doc) => {
+        const out = await pdfToDocx(c.engine, doc, { pages: await resolvePages(v.pages, doc.pageCount) ?? undefined, images: v.images, title: base(f.name), bytes: f.bytes, onProgress: prog(c) });
+        return [{ name: `${base(f.name)}.docx`, bytes: out, type: MIME.docx }];
+      });
+    },
+  },
+  {
+    id: 'to-excel', title: 'PDF to Excel', desc: 'Pull tables into a spreadsheet, with numbers as real numbers.', group: 'from-pdf', icon: 'xlsx',
+    accept: PDF, kind: 'pdf', mode: 'each', action: 'Convert to Excel', keywords: 'xlsx spreadsheet table csv',
+    opts: [pages(), { k: 'everyPage', label: 'One sheet per page (not just tables)', type: 'check', def: false }],
+    async run(f, v, c) {
+      const { pdfToXlsx } = await conv();
+      return withDoc(c, f.bytes, async (doc) => {
+        const out = await pdfToXlsx(c.engine, doc, { pages: await resolvePages(v.pages, doc.pageCount) ?? undefined, everyPage: v.everyPage, title: base(f.name), bytes: f.bytes, onProgress: prog(c) });
+        return [{ name: `${base(f.name)}.xlsx`, bytes: out, type: MIME.xlsx }];
+      });
+    },
+  },
+  {
+    id: 'to-ppt', title: 'PDF to PowerPoint', desc: 'Turn pages into slides — as pictures, or as editable text boxes.', group: 'from-pdf', icon: 'present',
+    accept: PDF, kind: 'pdf', mode: 'each', action: 'Convert to PowerPoint', keywords: 'pptx slides presentation',
+    opts: [{ k: 'mode', label: 'Slides', type: 'select', def: 'image', choices: [['image', 'Pictures of the pages (looks identical)'], ['editable', 'Editable text boxes and tables']] }, pages()],
+    async run(f, v, c) {
+      const { pdfToPptx } = await conv();
+      return withDoc(c, f.bytes, async (doc) => {
+        const out = await pdfToPptx(c.engine, doc, { mode: v.mode, pages: await resolvePages(v.pages, doc.pageCount) ?? undefined, title: base(f.name), bytes: f.bytes, onProgress: prog(c) });
+        return [{ name: `${base(f.name)}.pptx`, bytes: out, type: MIME.pptx }];
+      });
+    },
+  },
+  {
+    id: 'to-md', title: 'PDF to Markdown', desc: 'Headings, lists, tables and links as clean Markdown.', group: 'from-pdf', icon: 'md',
+    accept: PDF, kind: 'pdf', mode: 'each', action: 'Convert to Markdown', keywords: 'md text notes obsidian',
+    opts: [pages(), { k: 'breaks', label: 'Mark page breaks (---)', type: 'check', def: false }, { k: 'images', label: 'Embed pictures', type: 'check', def: false }],
+    async run(f, v, c) {
+      const { pdfToMarkdown } = await conv();
+      return withDoc(c, f.bytes, async (doc) => {
+        const md = await pdfToMarkdown(c.engine, doc, { pages: await resolvePages(v.pages, doc.pageCount) ?? undefined, pageBreaks: v.breaks, images: v.images ? 'embed' : 'omit', bytes: f.bytes, onProgress: prog(c) });
+        return [{ name: `${base(f.name)}.md`, bytes: new TextEncoder().encode(md), type: 'text/markdown' }];
+      });
+    },
+  },
   {
     id: 'to-jpg', title: 'PDF to JPG', desc: 'Save each page as a JPG or PNG image.', group: 'from-pdf', icon: 'fileImage',
     accept: PDF, kind: 'pdf', mode: 'each', action: 'Convert', keywords: 'image png picture',
